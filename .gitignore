@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+
+# Course materials and provided data are not redistributed.
+p2.pdf
+*.zip
+starter/*.csv
+starter/*.jsonl
+starter/*.ipynb
+
+# Keep experiment logs (the global gitignore drops *.log)
+!results/*.log
