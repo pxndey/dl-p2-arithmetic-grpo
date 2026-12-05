@@ -1,0 +1,16 @@
+{
+  "config": {
+    "name": "sft_qkvo_r7_lr2e-4_e2",
+    "targets": "q_proj,k_proj,v_proj,o_proj",
+    "rank": 7,
+    "lr": 0.0002,
+    "epochs": 2
+  },
+  "metrics": {
+    "overall": 0.94,
+    "easy": 1.0,
+    "medium": 1.0,
+    "hard": 0.82,
+    "n": 300
+  }
+}

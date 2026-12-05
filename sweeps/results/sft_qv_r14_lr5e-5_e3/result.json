@@ -1,0 +1,16 @@
+{
+  "config": {
+    "name": "sft_qv_r14_lr5e-5_e3",
+    "targets": "q_proj,v_proj",
+    "rank": 14,
+    "lr": 5e-05,
+    "epochs": 3
+  },
+  "metrics": {
+    "overall": 0.9366666666666666,
+    "easy": 1.0,
+    "medium": 1.0,
+    "hard": 0.81,
+    "n": 300
+  }
+}

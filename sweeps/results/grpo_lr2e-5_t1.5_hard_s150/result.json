@@ -1,0 +1,17 @@
+{
+  "config": {
+    "name": "grpo_lr2e-5_t1.5_hard_s150",
+    "lr": 2e-05,
+    "temperature": 1.5,
+    "data": "/storage/pxndey/dl-p2/sweeps/train_hard.csv",
+    "steps": 150,
+    "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+  },
+  "metrics": {
+    "overall": 0.9533333333333334,
+    "easy": 1.0,
+    "medium": 1.0,
+    "hard": 0.86,
+    "n": 300
+  }
+}

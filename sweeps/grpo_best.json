@@ -1,0 +1,186 @@
+{
+  "best": {
+    "config_id": 6,
+    "config": {
+      "name": "grpo_lr2e-5_t1.5_hard_s150",
+      "lr": 2e-05,
+      "temperature": 1.5,
+      "data": "/storage/pxndey/dl-p2/sweeps/train_hard.csv",
+      "steps": 150,
+      "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+    },
+    "metrics": {
+      "overall": 0.9533333333333334,
+      "easy": 1.0,
+      "medium": 1.0,
+      "hard": 0.86
+    },
+    "adapter": "/storage/pxndey/dl-p2/sweeps/runs/grpo_lr2e-5_t1.5_hard_s150/grpo/adapter"
+  },
+  "all": [
+    {
+      "config_id": 6,
+      "config": {
+        "name": "grpo_lr2e-5_t1.5_hard_s150",
+        "lr": 2e-05,
+        "temperature": 1.5,
+        "data": "/storage/pxndey/dl-p2/sweeps/train_hard.csv",
+        "steps": 150,
+        "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+      },
+      "metrics": {
+        "overall": 0.9533333333333334,
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 0.86
+      },
+      "adapter": "/storage/pxndey/dl-p2/sweeps/runs/grpo_lr2e-5_t1.5_hard_s150/grpo/adapter"
+    },
+    {
+      "config_id": 1,
+      "config": {
+        "name": "grpo_lr2e-5_t1.2_mh_s150",
+        "lr": 2e-05,
+        "temperature": 1.2,
+        "data": "/storage/pxndey/dl-p2/starter/train_mh.csv",
+        "steps": 150,
+        "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+      },
+      "metrics": {
+        "overall": 0.9466666666666667,
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 0.84
+      },
+      "adapter": "/storage/pxndey/dl-p2/sweeps/runs/grpo_lr2e-5_t1.2_mh_s150/grpo/adapter"
+    },
+    {
+      "config_id": 4,
+      "config": {
+        "name": "grpo_lr1e-5_t1.5_mh_s150",
+        "lr": 1e-05,
+        "temperature": 1.5,
+        "data": "/storage/pxndey/dl-p2/starter/train_mh.csv",
+        "steps": 150,
+        "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+      },
+      "metrics": {
+        "overall": 0.9466666666666667,
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 0.84
+      },
+      "adapter": "/storage/pxndey/dl-p2/sweeps/runs/grpo_lr1e-5_t1.5_mh_s150/grpo/adapter"
+    },
+    {
+      "config_id": 8,
+      "config": {
+        "name": "grpo_lr1e-5_t1.2_hard_s150_g16",
+        "lr": 1e-05,
+        "temperature": 1.2,
+        "data": "/storage/pxndey/dl-p2/sweeps/train_hard.csv",
+        "steps": 150,
+        "generations": 16,
+        "accum": 8,
+        "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+      },
+      "metrics": {
+        "overall": 0.9466666666666667,
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 0.84
+      },
+      "adapter": "/storage/pxndey/dl-p2/sweeps/runs/grpo_lr1e-5_t1.2_hard_s150_g16/grpo/adapter"
+    },
+    {
+      "config_id": 0,
+      "config": {
+        "name": "grpo_lr1e-5_t1.2_mh_s150",
+        "lr": 1e-05,
+        "temperature": 1.2,
+        "data": "/storage/pxndey/dl-p2/starter/train_mh.csv",
+        "steps": 150,
+        "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+      },
+      "metrics": {
+        "overall": 0.9433333333333334,
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 0.83
+      },
+      "adapter": "/storage/pxndey/dl-p2/sweeps/runs/grpo_lr1e-5_t1.2_mh_s150/grpo/adapter"
+    },
+    {
+      "config_id": 2,
+      "config": {
+        "name": "grpo_lr5e-6_t1.2_mh_s150",
+        "lr": 5e-06,
+        "temperature": 1.2,
+        "data": "/storage/pxndey/dl-p2/starter/train_mh.csv",
+        "steps": 150,
+        "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+      },
+      "metrics": {
+        "overall": 0.9433333333333334,
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 0.83
+      },
+      "adapter": "/storage/pxndey/dl-p2/sweeps/runs/grpo_lr5e-6_t1.2_mh_s150/grpo/adapter"
+    },
+    {
+      "config_id": 3,
+      "config": {
+        "name": "grpo_lr1e-5_t0.9_mh_s150",
+        "lr": 1e-05,
+        "temperature": 0.9,
+        "data": "/storage/pxndey/dl-p2/starter/train_mh.csv",
+        "steps": 150,
+        "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+      },
+      "metrics": {
+        "overall": 0.9433333333333334,
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 0.83
+      },
+      "adapter": "/storage/pxndey/dl-p2/sweeps/runs/grpo_lr1e-5_t0.9_mh_s150/grpo/adapter"
+    },
+    {
+      "config_id": 5,
+      "config": {
+        "name": "grpo_lr1e-5_t1.2_hard_s150",
+        "lr": 1e-05,
+        "temperature": 1.2,
+        "data": "/storage/pxndey/dl-p2/sweeps/train_hard.csv",
+        "steps": 150,
+        "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+      },
+      "metrics": {
+        "overall": 0.9433333333333334,
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 0.83
+      },
+      "adapter": "/storage/pxndey/dl-p2/sweeps/runs/grpo_lr1e-5_t1.2_hard_s150/grpo/adapter"
+    },
+    {
+      "config_id": 7,
+      "config": {
+        "name": "grpo_lr1e-5_t1.2_mh_s100",
+        "lr": 1e-05,
+        "temperature": 1.2,
+        "data": "/storage/pxndey/dl-p2/starter/train_mh.csv",
+        "steps": 100,
+        "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+      },
+      "metrics": {
+        "overall": 0.9433333333333334,
+        "easy": 1.0,
+        "medium": 1.0,
+        "hard": 0.83
+      },
+      "adapter": "/storage/pxndey/dl-p2/sweeps/runs/grpo_lr1e-5_t1.2_mh_s100/grpo/adapter"
+    }
+  ]
+}

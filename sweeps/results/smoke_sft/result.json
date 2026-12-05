@@ -1,0 +1,17 @@
+{
+  "config": {
+    "name": "smoke_sft",
+    "targets": "q_proj,v_proj",
+    "rank": 8,
+    "lr": 0.0001,
+    "epochs": 1,
+    "steps": 3
+  },
+  "metrics": {
+    "overall": 0.46,
+    "easy": 0.94,
+    "medium": 0.41,
+    "hard": 0.03,
+    "n": 300
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "config": {
+    "name": "grpo_lr1e-5_t1.2_mh_s100",
+    "lr": 1e-05,
+    "temperature": 1.2,
+    "data": "/storage/pxndey/dl-p2/starter/train_mh.csv",
+    "steps": 100,
+    "init_adapter": "/storage/pxndey/dl-p2/sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter"
+  },
+  "metrics": {
+    "overall": 0.9433333333333334,
+    "easy": 1.0,
+    "medium": 1.0,
+    "hard": 0.83,
+    "n": 300
+  }
+}
