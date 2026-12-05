@@ -1,7 +1,17 @@
 competition: nyu-dl-f26-project-2
-ref: 59367432
-file: submission.csv
-date: 2026-12-05 00:07 UTC
-description: SFT warm-start + GRPO; 93.0% val (100/100/79)
-status: COMPLETE
-publicScore: 0.92777
+
+submission 1:
+  ref: 59367432
+  file: submission.csv
+  date: 2026-12-05 00:07 UTC
+  model: SFT -> GRPO, r=8 q/v, 93.0% val (100/100/79)
+  status: COMPLETE
+  publicScore: 0.92777
+
+submission 2:
+  ref: 59404279
+  file: submission_sweep.csv
+  date: 2026-12-05 18:47 UTC
+  model: Ray Tune best: q,k,v,o r=7 SFT + GRPO lr2e-5 T1.5 hard-only, 95.33% val (100/100/86)
+  status: COMPLETE
+  publicScore: 0.91666

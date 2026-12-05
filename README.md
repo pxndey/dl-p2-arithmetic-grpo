@@ -1,6 +1,6 @@
 # Deep Learning Project 2 — Arithmetic Reasoning with GRPO
 
-**Status: new best from Ray Tune.** Best validation accuracy is **95.33%** (easy 100 / medium 100 / hard 86) from a `q,k,v,o` r=7 SFT warm start followed by GRPO. The previous `submission.csv` scored **0.92777** on Kaggle; a new submission from the sweep-best adapter is being generated. The project report is still to be written.
+**Status: new best validation, mixed public result.** Best validation accuracy is **95.33%** (easy 100 / medium 100 / hard 86) from a `q,k,v,o` r=7 SFT warm start followed by GRPO. The sweep submission scored **0.91666** on the Kaggle public split, slightly below the original 93.0% model's **0.92777** — a 2-row difference on 180 public rows, within noise. Both files are kept; the original remains the best public score.
 
 _Last updated: 2026-12-05_
 
@@ -14,8 +14,8 @@ _Last updated: 2026-12-05_
 | Best checkpoint | `artifacts/sweep-grpo-adapter/` (LoRA r=7 on q,k,v,o, 946,176 trainable params) |
 | Best validation | **95.33%** — easy 100%, medium 100%, hard 86% |
 | GRPO contribution | **+1.0 pp** over the best SFT warm start (94.33% → 95.33%); +2.33 pp over the original 93.0% |
-| Test submission | `submission_sweep.csv` generated from the sweep best; Kaggle score pending. Previous `submission.csv`: public LB **0.92777** (ref `59367432`) |
-| Remaining work | Submit the new model, write report (due 2026-12-15); optional digit-wise trace experiment |
+| Test submission | `submission.csv` — public LB **0.92777** (ref `59367432`, 93.0% val model). `submission_sweep.csv` — public LB **0.91666** (ref `59404279`, 95.33% val model) |
+| Remaining work | Choose the final Kaggle submission, write report (due 2026-12-15); optional digit-wise trace experiment |
 
 Nothing is currently running on the GPU. The full pipeline has been executed end-to-end.
 
@@ -23,21 +23,21 @@ Nothing is currently running on the GPU. The full pipeline has been executed end
 
 All numbers are exact-match accuracy on the 300-row `validation.csv` (100 easy / 100 medium / 100 hard).
 
-| Run | Method | Overall | Easy | Medium | Hard | Time | Peak GPU |
-|---|---|---:|---:|---:|---:|---:|---:|
-| `base.log` | Base model, no adapter | 46.67% | 95% | 42% | 3% | — | — |
-| `grpo.log` | Starter GRPO, 150 steps | 46.33% | 97% | 40% | 2% | 570 s | 1.17 GiB |
-| `mh_g8.log` | GRPO + custom reward, medium/hard only, G=8 | 47.33% | 95% | 44% | 3% | 252 s | 1.28 GiB |
-| `sft_eval.log` | SFT warm start, 2 epochs, 226 steps | 93.00% | 100% | 100% | 79% | 108 s train | 2.49 GiB |
-| `sft_grpo_validation.csv` | SFT → GRPO, 150 steps, G=8 | 93.00% | 100% | 100% | 79% | 241 s | 1.28 GiB |
-| `sft_qkvo_r7_lr1e-4_e2` | SFT sweep best: q,k,v,o r=7 | 94.33% | 100% | 100% | 83% | 118 s train | 2.49 GiB |
-| `grpo_lr2e-5_t1.5_hard_s150` | **GRPO sweep best: lr 2e-5, temp 1.5, hard-only** | **95.33%** | **100%** | **100%** | **86%** | 438 s | 1.28 GiB |
+| Run | Method | Public LB | Overall | Easy | Medium | Hard | Time | Peak GPU |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `base.log` | Base model, no adapter | — | 46.67% | 95% | 42% | 3% | — | — |
+| `grpo.log` | Starter GRPO, 150 steps | — | 46.33% | 97% | 40% | 2% | 570 s | 1.17 GiB |
+| `mh_g8.log` | GRPO + custom reward, medium/hard only, G=8 | — | 47.33% | 95% | 44% | 3% | 252 s | 1.28 GiB |
+| `sft_eval.log` | SFT warm start, 2 epochs, 226 steps | — | 93.00% | 100% | 100% | 79% | 108 s train | 2.49 GiB |
+| `sft_grpo_validation.csv` | SFT → GRPO, 150 steps, G=8 | **0.92777** | 93.00% | 100% | 100% | 79% | 241 s | 1.28 GiB |
+| `sft_qkvo_r7_lr1e-4_e2` | SFT sweep best: q,k,v,o r=7 | — | 94.33% | 100% | 100% | 83% | 118 s train | 2.49 GiB |
+| `grpo_lr2e-5_t1.5_hard_s150` | **GRPO sweep best: lr 2e-5, temp 1.5, hard-only** | 0.91666 | **95.33%** | **100%** | **100%** | **86%** | 438 s | 1.28 GiB |
 
-The two GRPO-only runs were flat versus the base model: with almost no correct hard completions, group-relative advantages are mostly zero. The SFT warm start fixes the format and arithmetic first. The original GRPO on the 93% SFT adapter preserved 93%, but the sweep found a stronger setup: a higher-capacity SFT adapter (`q,k,v,o` r=7, 946,176 params) reached 94.33%, and GRPO at temperature 1.5 on hard-only data pushed it to **95.33%** (+1.0 pp from GRPO, +2.33 pp overall).
+The two GRPO-only runs were flat versus the base model: with almost no correct hard completions, group-relative advantages are mostly zero. The SFT warm start fixes the format and arithmetic first. The original GRPO on the 93% SFT adapter preserved 93%, but the sweep found a stronger setup: a higher-capacity SFT adapter (`q,k,v,o` r=7, 946,176 params) reached 94.33%, and GRPO at temperature 1.5 on hard-only data pushed validation to **95.33%** (+1.0 pp from GRPO, +2.33 pp overall).
 
 The 14 remaining validation errors are all hard two-step problems (e.g. `39 * 64 - 29` predicted as `2547` instead of `2467`). No easy or medium validation examples are missed.
 
-**Kaggle:** the submitted file scored **0.92777** on the public leaderboard (submission `59367432`, 2026-12-05 UTC). The top score is currently **1.00000**, with several teams at 0.99444 / 0.98888, so there is meaningful room to improve hard accuracy before the 2026-12-13 deadline.
+**Kaggle:** the original 93.0% model scored **0.92777** public (ref `59367432`). The 95.33% validation model scored **0.91666** public (ref `59404279`) — 2 fewer correct out of 180. The difference is within public-split noise, and the sweep model may still do better on the 420-row private split, but the original remains the best observed public score. Top LB is **1.00000**, with a cluster at 0.99444 / 0.98888.
 
 ## What was tried
 
@@ -167,7 +167,8 @@ Current state against those rules:
 - [x] Run GRPO initialized from an SFT adapter.
 - [x] Run the Ray Tune sweep (10 SFT + 9 GRPO configs).
 - [x] Improve hard accuracy above 79% — best sweep model reaches 86% hard / 95.33% overall.
-- [ ] Submit `submission_sweep.csv` to Kaggle and record the new public score.
+- [x] Submit `submission_sweep.csv` to Kaggle and record the new public score (0.91666, ref `59404279`).
+- [ ] Choose the final Kaggle submission: original `submission.csv` (public 0.92777, val 93.0%) vs `submission_sweep.csv` (public 0.91666, val 95.33%).
 - [ ] Write the project report (due 2026-12-15), including the +1.0 pp GRPO contribution and the trace-format analysis.
 - [ ] Optional: digit-wise multiplication traces for a shot at 0.99+.
 

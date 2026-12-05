@@ -1,6 +1,6 @@
 # HANDOFF — Deep Learning Project 2
 
-_Last updated: 2026-12-05 13:45 EST_
+_Last updated: 2026-12-05 13:49 EST_
 
 ## TL;DR
 
@@ -9,7 +9,7 @@ _Last updated: 2026-12-05 13:45 EST_
   - SFT: `q,k,v,o` r=7, lr 1e-4, 2 epochs → 94.33% (hard 83), 946,176 params.
   - GRPO on top: lr 2e-5, temp 1.5, hard-only, 150 steps → **95.33%** (GRPO +1.0 pp).
 - **Previous Kaggle submission:** `submission.csv`, ref `59367432`, public LB **0.92777** (93.0% val model).
-- **New submission:** `submission_sweep.csv` was being generated from the sweep-best adapter when this handoff was written. Validate it, then submit.
+- **New submission:** `submission_sweep.csv`, ref `59404279`, public LB **0.91666** (95.33% val model). Two fewer correct on the 180-row public split; both files are kept.
 - **Repo:** https://github.com/pxndey/dl-p2-arithmetic-grpo (public)
 - **Machine:** `homelab` rebooted on 2026-12-05 after being offline ~13 h. The sweep had already finished cleanly (`EXIT:0` at 2026-12-04 22:44) before the shutdown, so nothing needs rerunning.
 
@@ -38,17 +38,27 @@ Trial config surface: LoRA rank/targets (r 7–14 under the 1M cap), SFT lr/epoc
 
 | What | Path |
 |---|---|
-| Previous submission | `starter/submission.csv` (93.0% model, public 0.92777) |
-| New submission | `starter/submission_sweep.csv` (from 95.33% model) |
-| Best GRPO adapter | `sweeps/runs/grpo_lr2e-5_t1.5_hard_s150/grpo/adapter/` |
-| Original SFT→GRPO | `starter/run_sft_grpo/adapter/` |
-| Original SFT | `starter/sft/adapter/` |
+| Submission 1 (best public) | `starter/submission.csv` — 93.0% model, public **0.92777**, ref `59367432` |
+| Submission 2 (best validation) | `starter/submission_sweep.csv` — 95.33% model, public **0.91666**, ref `59404279` |
+| Best GRPO adapter | `sweeps/runs/grpo_lr2e-5_t1.5_hard_s150/grpo/adapter/` → repo `artifacts/sweep-grpo-adapter/` |
+| Best SFT adapter | `sweeps/runs/sft_qkvo_r7_lr1e-4_e2/sft/adapter/` → repo `artifacts/sweep-sft-adapter/` |
+| Original SFT→GRPO | `starter/run_sft_grpo/adapter/` → repo `artifacts/sft-grpo-adapter/` |
+| Original SFT | `starter/sft/adapter/` → repo `artifacts/sft-adapter/` |
 | Validation set | `starter/validation.csv` |
 | Kaggle creds | `~/.kaggle/credentials.json` |
 
-## Finish the submission
+## Submission results
 
-The prediction command that was running:
+Both submissions are COMPLETE on Kaggle:
+
+| ref | file | model | Validation | Public LB |
+|---|---|---|---:|---:|
+| `59367432` | `submission.csv` | original SFT→GRPO, r=8 q/v | 93.0% | **0.92777** |
+| `59404279` | `submission_sweep.csv` | sweep best, r=7 q,k,v,o + GRPO | **95.33%** | 0.91666 |
+
+The public split is 180 rows; the difference is 2 rows, well within noise. Recommendation: keep **`submission_sweep.csv`** as the final candidate because validation is the more reliable estimate (300 rows) and the private split is 420 rows. If prioritizing observed public score only, select `submission.csv`. The final choice is made in the Kaggle UI.
+
+Regenerate the sweep submission if needed:
 
 ```bash
 cd /storage/pxndey/dl-p2/starter
@@ -57,25 +67,6 @@ export HF_HOME=/storage/pxndey/hf
   --adapter /storage/pxndey/dl-p2/sweeps/runs/grpo_lr2e-5_t1.5_hard_s150/grpo/adapter \
   --data test.csv --output submission_sweep.csv
 ```
-
-Then validate and submit:
-
-```bash
-# 600 rows, IDs must match sample_submission.csv, no -999999
-/storage/pxndey/dl-p2/.venv/bin/python - <<'PY'
-import csv
-s=list(csv.DictReader(open("submission_sweep.csv")))
-m=list(csv.DictReader(open("/storage/pxndey/dl-p2/kaggle_check/sample_submission.csv")))
-print(len(s), [r["id"] for r in s]==[r["id"] for r in m])
-print(all(str(r["answer"]).lstrip("-").isdigit() and r["answer"]!="-999999" for r in s))
-PY
-
-/storage/pxndey/dl-p2/.venv/bin/kaggle competitions submit nyu-dl-f26-project-2 \
-  -f submission_sweep.csv -m "Ray Tune best: qkvo r7 SFT + GRPO lr2e-5 T1.5 hard; 95.33% val" \
-  --wait 300
-```
-
-If the public score beats 0.92777, replace `submission.csv` with `submission_sweep.csv`, update `README.md` + `results/kaggle_submission.txt`, and commit.
 
 ## Machines and paths
 
@@ -109,7 +100,7 @@ uv pip install --python /storage/pxndey/dl-p2/.venv/bin/python <pkg>
 | SFT sweep best (r=7 q,k,v,o) | 94.33% | 100% | 100% | 83% |
 | **SFT → GRPO sweep best** | **95.33%** | **100%** | **100%** | **86%** |
 
-Kaggle public LB: **0.92777** for the 93.0% model (ref `59367432`). Top LB is 1.00000, cluster at 0.99444 / 0.98888. 5 submissions/day; the new model's score is pending.
+Kaggle public LB: **0.92777** for the 93.0% model (ref `59367432`) and **0.91666** for the 95.33% sweep model (ref `59404279`). Top LB is 1.00000, cluster at 0.99444 / 0.98888.
 
 ## Key technical findings
 
@@ -131,7 +122,6 @@ Kaggle public LB: **0.92777** for the 93.0% model (ref `59367432`). Top LB is 1.
 
 ## Next actions
 
-1. **Validate `submission_sweep.csv` and submit** (commands above). Record the new public score.
-2. If better than 0.92777, replace `submission.csv`, update README + `results/kaggle_submission.txt`, commit/push.
-3. Optional high-upside experiment: `make_traces_v2.py` with digit-wise multiplication decomposition → regenerate traces → SFT → GRPO.
-4. Write the report (due 2026-12-15): 95.33% val, +1.0 pp GRPO contribution, trace-format analysis, compliance discussion.
+1. **Select the final Kaggle submission** (UI): `submission_sweep.csv` (val 95.33, public 0.91666) or `submission.csv` (val 93.0, public 0.92777). Recommendation: sweep model, because private is 70% of the test set and validation is the stronger estimate.
+2. Optional high-upside experiment: `make_traces_v2.py` with digit-wise multiplication decomposition → regenerate traces → SFT → GRPO.
+3. Write the report (due 2026-12-15): 95.33% val, +1.0 pp GRPO contribution, trace-format analysis, compliance discussion.
