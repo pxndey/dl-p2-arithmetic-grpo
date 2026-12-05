@@ -1,6 +1,6 @@
 # Deep Learning Project 2 — Arithmetic Reasoning with GRPO
 
-**Status: submission generated.** Best validation accuracy is **93.0%** from an SFT warm start followed by GRPO. `submission.csv` is in the repo root, generated from the final GRPO adapter. The project report is still to be written.
+**Status: submitted.** Best validation accuracy is **93.0%** from an SFT warm start followed by GRPO. `submission.csv` is in the repo root and scored **0.92777** on the Kaggle public leaderboard (ref `59367432`). The project report is still to be written.
 
 _Last updated: 2026-12-04_
 
@@ -14,8 +14,8 @@ _Last updated: 2026-12-04_
 | Best checkpoint | `artifacts/sft-grpo-adapter/` (LoRA r=8, 540,672 trainable params) |
 | Best validation | **93.0%** — easy 100%, medium 100%, hard 79% |
 | GRPO contribution | **0.0 pp** vs the SFT warm start (1 of 300 greedy predictions changed) |
-| Test submission | **`submission.csv`** — 600 rows, IDs match `sample_submission.csv`, no invalid answers |
-| Remaining work | Project report (due 2026-12-15); optional further tuning |
+| Test submission | **`submission.csv`** — submitted, public LB **0.92777** (ref `59367432`); 600 rows, valid |
+| Remaining work | Improve hard accuracy (top LB is 1.0); write report (due 2026-12-15) |
 
 Nothing is currently running on the GPU. The full pipeline has been executed end-to-end.
 
@@ -34,6 +34,8 @@ All numbers are exact-match accuracy on the 300-row `validation.csv` (100 easy /
 The two GRPO-only runs were flat versus the base model: with almost no correct hard completions, group-relative advantages are mostly zero. The SFT warm start fixes the format and arithmetic first. GRPO on top of the SFT adapter preserved the 93% score but did not improve it — the SFT policy is already confident, so many groups have zero reward variance.
 
 The 21 remaining validation errors are all hard two-step problems (e.g. `39 * 64 - 29` predicted as `2547` instead of `2467`). No easy or medium validation examples are missed.
+
+**Kaggle:** the submitted file scored **0.92777** on the public leaderboard (submission `59367432`, 2026-12-05 UTC). The top score is currently **1.00000**, with several teams at 0.99444 / 0.98888, so there is meaningful room to improve hard accuracy before the 2026-12-13 deadline.
 
 ## What was tried
 
@@ -135,8 +137,9 @@ Current state against those rules:
 - [x] Run GRPO initialized from `sft/adapter`.
 - [x] Evaluate the GRPO adapter on `validation.csv`.
 - [x] Predict `test.csv` → `submission.csv` (600 valid rows).
+- [x] Submit to Kaggle — public LB 0.92777 (ref `59367432`).
+- [ ] Improve hard accuracy above 79% (hard-only GRPO, more SFT epochs, or model-generated rejection-sampling traces).
 - [ ] Write the project report (due 2026-12-15), including the 0.0 pp GRPO contribution.
-- [ ] Optional: improve hard accuracy above 79% with hard-only GRPO or model-generated rejection-sampling traces.
 
 ## Logs and artifacts on the host
 
