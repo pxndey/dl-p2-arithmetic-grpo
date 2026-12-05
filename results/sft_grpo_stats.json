@@ -1,0 +1,20 @@
+{
+  "trainable_parameters": 540672,
+  "seconds": 240.78644086699933,
+  "peak_allocated_gib": 1.2779560089111328,
+  "gpu": "NVIDIA GeForce RTX 2060",
+  "steps": 150,
+  "seed": 42,
+  "data": "train_mh.csv",
+  "num_generations": 8,
+  "per_device_batch": 2,
+  "grad_accum": 4,
+  "completion_len": 96,
+  "lr": 1e-05,
+  "temperature": 1.2,
+  "beta": 0.0,
+  "rank": 8,
+  "targets": "q_proj,v_proj",
+  "scale_rewards": false,
+  "reward": "weighted_reward"
+}

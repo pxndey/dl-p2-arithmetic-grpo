@@ -93,7 +93,7 @@ def train(a):
         temperature=a.temperature,
         top_p=1.0,
         top_k=None,
-        beta=0.02,
+        beta=a.beta,
         loss_type="grpo",
         num_iterations=1,
         scale_rewards=a.scale_rewards,
@@ -136,6 +136,7 @@ def train(a):
         "completion_len": a.completion,
         "lr": a.lr,
         "temperature": a.temperature,
+        "beta": a.beta,
         "rank": a.rank,
         "targets": a.targets,
         "scale_rewards": a.scale_rewards,
@@ -219,6 +220,7 @@ if __name__ == "__main__":
     t.add_argument("--accum", type=int, default=2)
     t.add_argument("--completion", type=int, default=96)
     t.add_argument("--temperature", type=float, default=0.9)
+    t.add_argument("--beta", type=float, default=0.02)
     t.add_argument("--scale-rewards", action=argparse.BooleanOptionalAction, default=False)
     e = sub.add_parser("predict")
     e.add_argument("--data", type=Path, default=Path("validation.csv"))
