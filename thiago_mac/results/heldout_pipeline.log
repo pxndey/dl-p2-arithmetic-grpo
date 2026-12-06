@@ -1,0 +1,21 @@
+=== [2026-12-05 19:37:45] D': run-D recipe on train_split
+--- Dp
+runs/heldout/Dp.val.csv: all 277/300 = 92.3% | easy a+b 49/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 29/50
+runs/heldout/Dp.heldout.csv: all 152/200 = 76.0% | easy a+b 20/20 | easy a-b 20/20 | medium a*b 19/20 | medium a±b*c 20/20 | hard (x-y)*d 20/20 | HARD a*b±c (2x2) 53/100
+  COMBINED: all 429/500 = 85.8% | easy a+b 69/70 | easy a-b 70/70 | medium a*b 68/70 | medium a±b*c 70/70 | hard (x-y)*d 70/70 | HARD a*b±c (2x2) 82/150
+=== [2026-12-05 20:11:03] H2': focused GRPO on top of D'
+--- H2p
+runs/heldout/H2p.val.csv: all 283/300 = 94.3% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 34/50
+runs/heldout/H2p.heldout.csv: all 156/200 = 78.0% | easy a+b 20/20 | easy a-b 20/20 | medium a*b 19/20 | medium a±b*c 20/20 | hard (x-y)*d 20/20 | HARD a*b±c (2x2) 57/100
+  COMBINED: all 439/500 = 87.8% | easy a+b 70/70 | easy a-b 70/70 | medium a*b 68/70 | medium a±b*c 70/70 | hard (x-y)*d 70/70 | HARD a*b±c (2x2) 91/150
+=== [2026-12-05 20:40:48] SFT': rejection-sampling SFT on top of D' (CPU), then GRPO
+Kept 486 correct completions. Questions with >=1 correct: focus 150/200, other 298/300
+--- SFTp
+runs/heldout/SFTp.val.csv: all 281/300 = 93.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 32/50
+runs/heldout/SFTp.heldout.csv: all 151/200 = 75.5% | easy a+b 20/20 | easy a-b 20/20 | medium a*b 19/20 | medium a±b*c 20/20 | hard (x-y)*d 19/20 | HARD a*b±c (2x2) 53/100
+  COMBINED: all 432/500 = 86.4% | easy a+b 70/70 | easy a-b 70/70 | medium a*b 68/70 | medium a±b*c 70/70 | hard (x-y)*d 69/70 | HARD a*b±c (2x2) 85/150
+--- SFTp_GRPO
+runs/heldout/SFTp_GRPO.val.csv: all 280/300 = 93.3% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 31/50
+runs/heldout/SFTp_GRPO.heldout.csv: all 160/200 = 80.0% | easy a+b 20/20 | easy a-b 20/20 | medium a*b 19/20 | medium a±b*c 20/20 | hard (x-y)*d 20/20 | HARD a*b±c (2x2) 61/100
+  COMBINED: all 440/500 = 88.0% | easy a+b 70/70 | easy a-b 70/70 | medium a*b 68/70 | medium a±b*c 70/70 | hard (x-y)*d 70/70 | HARD a*b±c (2x2) 92/150
+=== [2026-12-05 21:35:18] ALL DONE

@@ -1,0 +1,57 @@
+=== [2026-12-04 23:55:44] START base_val64: python baseline.py predict --data validation.csv --max-tokens 64 --output runs/base/val_64.csv
+=== [2026-12-04 23:56:19] OK base_val64
+Device: mps  precision: fp32
+all: 46.67% (n=300)
+easy: 95.00% (n=100)
+medium: 42.00% (n=100)
+hard: 3.00% (n=100)
+Saved 300 predictions to runs/base/val_64.csv
+=== [2026-12-04 23:56:19] START base_val128: python baseline.py predict --data validation.csv --output runs/base/val_128.csv
+=== [2026-12-04 23:56:53] OK base_val128
+Device: mps  precision: fp32
+all: 46.67% (n=300)
+easy: 95.00% (n=100)
+medium: 42.00% (n=100)
+hard: 3.00% (n=100)
+Saved 300 predictions to runs/base/val_128.csv
+=== [2026-12-04 23:56:53] START train_baseline: python baseline.py train --steps 150 --max-tokens 64 --output runs/baseline_s150_t64
+=== [2026-12-05 00:06:30] OK train_baseline
+{'loss': 0.0002, 'grad_norm': 2.6063168048858643, 'learning_rate': 2.133333333333334e-06, 'num_tokens': 86576.0, 'completions/mean_length': 7.3, 'completions/min_length': 5.8, 'completions/max_length': 12.2, 'completions/clipped_ratio': 0.0, 'completions/mean_terminated_length': 7.3, 'completions/min_terminated_length': 5.8, 'completions/max_terminated_length': 12.2, 'rewards/arithmetic_reward/mean': 0.3600000083446503, 'rewards/arithmetic_reward/std': 0.36217761859297753, 'reward': 0.3600000083446503, 'reward_std': 0.1100000012665987, 'frac_reward_zero_std': 0.5, 'kl': 0.012152591726044193, 'clip_ratio/low_mean': 0.0, 'clip_ratio/low_min': 0.0, 'clip_ratio/high_mean': 0.0, 'clip_ratio/high_max': 0.0, 'clip_ratio/region_mean': 0.0, 'epoch': 0.15}
+{'loss': 0.0001, 'grad_norm': 1.348689317703247, 'learning_rate': 1.4666666666666669e-06, 'num_tokens': 89746.0, 'completions/mean_length': 6.35, 'completions/min_length': 6.0, 'completions/max_length': 7.0, 'completions/clipped_ratio': 0.0, 'completions/mean_terminated_length': 6.35, 'completions/min_terminated_length': 6.0, 'completions/max_terminated_length': 7.0, 'rewards/arithmetic_reward/mean': 0.48250001221895217, 'rewards/arithmetic_reward/std': 0.38180100321769717, 'reward': 0.48250001221895217, 'reward_std': 0.0449999988079071, 'frac_reward_zero_std': 0.9, 'kl': 0.0035699731088243425, 'clip_ratio/low_mean': 0.0, 'clip_ratio/low_min': 0.0, 'clip_ratio/high_mean': 0.0, 'clip_ratio/high_max': 0.0, 'clip_ratio/region_mean': 0.0, 'epoch': 0.16}
+{'loss': 0.0002, 'grad_norm': 4.590979099273682, 'learning_rate': 8.000000000000001e-07, 'num_tokens': 92892.0, 'completions/mean_length': 6.35, 'completions/min_length': 6.0, 'completions/max_length': 6.8, 'completions/clipped_ratio': 0.0, 'completions/mean_terminated_length': 6.35, 'completions/min_terminated_length': 6.0, 'completions/max_terminated_length': 6.8, 'rewards/arithmetic_reward/mean': 0.46000000834465027, 'rewards/arithmetic_reward/std': 0.4454406201839447, 'reward': 0.46000000834465027, 'reward_std': 0.0899999976158142, 'frac_reward_zero_std': 0.8, 'kl': 0.010424862505169585, 'clip_ratio/low_mean': 0.0, 'clip_ratio/low_min': 0.0, 'clip_ratio/high_mean': 0.0, 'clip_ratio/high_max': 0.0, 'clip_ratio/region_mean': 0.0, 'epoch': 0.16}
+{'loss': 0.0004, 'grad_norm': 0.022794362157583237, 'learning_rate': 1.3333333333333336e-07, 'num_tokens': 96034.0, 'completions/mean_length': 6.15, 'completions/min_length': 5.6, 'completions/max_length': 6.8, 'completions/clipped_ratio': 0.0, 'completions/mean_terminated_length': 6.15, 'completions/min_terminated_length': 5.6, 'completions/max_terminated_length': 6.8, 'rewards/arithmetic_reward/mean': 0.6599999979138375, 'rewards/arithmetic_reward/std': 0.25024853348731996, 'reward': 0.6599999979138375, 'reward_std': 0.10196152329444885, 'frac_reward_zero_std': 0.8, 'kl': 0.017602510220604016, 'clip_ratio/low_mean': 0.0, 'clip_ratio/low_min': 0.0, 'clip_ratio/high_mean': 0.0, 'clip_ratio/high_max': 0.0, 'clip_ratio/region_mean': 0.0, 'epoch': 0.17}
+{'train_runtime': 565.7904, 'train_samples_per_second': 2.121, 'train_steps_per_second': 0.265, 'train_loss': 0.00018301497691330346, 'epoch': 0.17}
+{'trainable_parameters': 540672, 'seconds': 566.4913942910061, 'device': 'mps', 'precision': 'fp32', 'gpu': 'Apple MPS (arm64)', 'mps_driver_allocated_gib': 4.7689971923828125, 'steps': 150, 'max_tokens': 64, 'seed': 42}
+=== [2026-12-05 00:06:30] START eval_baseline: python baseline.py predict --adapter runs/baseline_s150_t64/adapter --data validation.csv --max-tokens 64 --output runs/baseline_s150_t64/val.csv
+=== [2026-12-05 00:07:15] OK eval_baseline
+Prompt: orig
+all: 47.33% (n=300)
+easy: 97.00% (n=100)
+medium: 42.00% (n=100)
+hard: 3.00% (n=100)
+Saved 300 predictions to runs/baseline_s150_t64/val.csv
+=== [2026-12-05 00:07:15] START train_long: python baseline.py train --steps 1000 --output runs/long_s1000_t128
+=== [2026-12-05 00:51:31] OK train_long
+{'loss': 0.001, 'grad_norm': 0.014767488464713097, 'learning_rate': 3.2e-07, 'num_tokens': 624903.0, 'completions/mean_length': 6.625, 'completions/min_length': 6.2, 'completions/max_length': 7.0, 'completions/clipped_ratio': 0.0, 'completions/mean_terminated_length': 6.625, 'completions/min_terminated_length': 6.2, 'completions/max_terminated_length': 7.0, 'rewards/arithmetic_reward/mean': 0.3700000077486038, 'rewards/arithmetic_reward/std': 0.2886421501636505, 'reward': 0.3700000077486038, 'reward_std': 0.0, 'frac_reward_zero_std': 1.0, 'kl': 0.054534432233776894, 'clip_ratio/low_mean': 0.0, 'clip_ratio/low_min': 0.0, 'clip_ratio/high_mean': 0.0, 'clip_ratio/high_max': 0.0, 'clip_ratio/region_mean': 0.0, 'epoch': 1.09}
+{'loss': 0.0002, 'grad_norm': 0.019795682281255722, 'learning_rate': 2.2e-07, 'num_tokens': 628061.0, 'completions/mean_length': 6.55, 'completions/min_length': 6.2, 'completions/max_length': 6.8, 'completions/clipped_ratio': 0.0, 'completions/mean_terminated_length': 6.55, 'completions/min_terminated_length': 6.2, 'completions/max_terminated_length': 6.8, 'rewards/arithmetic_reward/mean': 0.6625000074505806, 'rewards/arithmetic_reward/std': 0.1893729031085968, 'reward': 0.6625000074505806, 'reward_std': 0.0449999988079071, 'frac_reward_zero_std': 0.9, 'kl': 0.012360907881520689, 'clip_ratio/low_mean': 0.0, 'clip_ratio/low_min': 0.0, 'clip_ratio/high_mean': 0.0, 'clip_ratio/high_max': 0.0, 'clip_ratio/region_mean': 0.0, 'epoch': 1.1}
+{'loss': 0.002, 'grad_norm': 6.569507122039795, 'learning_rate': 1.2000000000000002e-07, 'num_tokens': 631176.0, 'completions/mean_length': 6.375, 'completions/min_length': 6.0, 'completions/max_length': 6.8, 'completions/clipped_ratio': 0.0, 'completions/mean_terminated_length': 6.375, 'completions/min_terminated_length': 6.0, 'completions/max_terminated_length': 6.8, 'rewards/arithmetic_reward/mean': 0.7075000047683716, 'rewards/arithmetic_reward/std': 0.285586953163147, 'reward': 0.7075000047683716, 'reward_std': 0.13499999642372132, 'frac_reward_zero_std': 0.7, 'kl': 0.10041714024846442, 'clip_ratio/low_mean': 0.0, 'clip_ratio/low_min': 0.0, 'clip_ratio/high_mean': 0.0, 'clip_ratio/high_max': 0.0, 'clip_ratio/region_mean': 0.0, 'epoch': 1.11}
+{'loss': 0.0003, 'grad_norm': 0.0002415499184280634, 'learning_rate': 2e-08, 'num_tokens': 634325.0, 'completions/mean_length': 6.525, 'completions/min_length': 6.0, 'completions/max_length': 7.2, 'completions/clipped_ratio': 0.0, 'completions/mean_terminated_length': 6.525, 'completions/min_terminated_length': 6.0, 'completions/max_terminated_length': 7.2, 'rewards/arithmetic_reward/mean': 0.6400000095367432, 'rewards/arithmetic_reward/std': 0.38485620021820066, 'reward': 0.6400000095367432, 'reward_std': 0.0, 'frac_reward_zero_std': 1.0, 'kl': 0.016139868390746416, 'clip_ratio/low_mean': 0.0, 'clip_ratio/low_min': 0.0, 'clip_ratio/high_mean': 0.0, 'clip_ratio/high_max': 0.0, 'clip_ratio/region_mean': 0.0, 'epoch': 1.11}
+{'train_runtime': 2644.9001, 'train_samples_per_second': 3.025, 'train_steps_per_second': 0.378, 'train_loss': 0.0007228852049302077, 'epoch': 1.11}
+{'trainable_parameters': 540672, 'seconds': 2645.556766875001, 'device': 'mps', 'precision': 'fp32', 'gpu': 'Apple MPS (arm64)', 'mps_driver_allocated_gib': 7.193450927734375, 'steps': 1000, 'max_tokens': 128, 'seed': 42}
+=== [2026-12-05 00:51:31] START eval_long: python baseline.py predict --adapter runs/long_s1000_t128/adapter --data validation.csv --output runs/long_s1000_t128/val.csv
+=== [2026-12-05 00:52:05] OK eval_long
+Prompt: orig
+all: 50.00% (n=300)
+easy: 98.00% (n=100)
+medium: 48.00% (n=100)
+hard: 4.00% (n=100)
+Saved 300 predictions to runs/long_s1000_t128/val.csv
+=== [2026-12-05 00:52:05] START submit_long: python baseline.py predict --adapter runs/long_s1000_t128/adapter --data test.csv --output runs/long_s1000_t128/submission.csv
+=== [2026-12-05 00:52:57] OK submit_long
+The following generation flags are not valid and may be ignored: ['temperature', 'top_p', 'top_k']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+The following generation flags are not valid and may be ignored: ['temperature', 'top_p', 'top_k']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+The following generation flags are not valid and may be ignored: ['temperature', 'top_p', 'top_k']. Set `TRANSFORMERS_VERBOSITY=info` for more details.
+Device: mps  precision: fp32
+Prompt: orig
+Saved 600 predictions to runs/long_s1000_t128/submission.csv
+=== [2026-12-05 00:52:57] ALL DONE

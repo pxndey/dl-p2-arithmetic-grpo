@@ -1,0 +1,32 @@
+=== [2026-12-05 00:53:55] overnight.sh finished, starting batch 2
+=== [2026-12-05 00:53:55] START A_steps_lr1e-4: --prompt steps --lr 1e-4
+=== [2026-12-05 01:27:13] DONE A_steps_lr1e-4
+all: 92.67% (n=300)
+easy: 100.00% (n=100)
+medium: 98.00% (n=100)
+hard: 80.00% (n=100)
+=== [2026-12-05 01:27:13] START B_A+medhard: --prompt steps --lr 1e-4 --difficulties medium,hard
+=== [2026-12-05 02:02:15] DONE B_A+medhard
+all: 93.00% (n=300)
+easy: 100.00% (n=100)
+medium: 98.00% (n=100)
+hard: 81.00% (n=100)
+=== [2026-12-05 02:02:15] START C_B+partial: --prompt steps --lr 1e-4 --difficulties medium,hard --reward partial
+=== [2026-12-05 02:36:18] DONE C_B+partial
+all: 93.00% (n=300)
+easy: 100.00% (n=100)
+medium: 98.00% (n=100)
+hard: 81.00% (n=100)
+=== [2026-12-05 02:36:18] START D_B+G8: --prompt steps --lr 1e-4 --difficulties medium,hard --num-gen 8
+=== [2026-12-05 03:08:18] DONE D_B+G8
+all: 93.33% (n=300)
+easy: 100.00% (n=100)
+medium: 98.00% (n=100)
+hard: 82.00% (n=100)
+=== [2026-12-05 03:08:18] START E_B+partial+attn_r7: --prompt steps --lr 1e-4 --difficulties medium,hard --reward partial --targets attn --rank 7
+=== [2026-12-05 03:46:53] DONE E_B+partial+attn_r7
+all: 92.00% (n=300)
+easy: 100.00% (n=100)
+medium: 96.00% (n=100)
+hard: 80.00% (n=100)
+=== [2026-12-05 03:46:54] ALL DONE

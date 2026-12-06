@@ -1,0 +1,37 @@
+=== [2026-12-06 00:20:24] 1. focused GRPO 600 steps on top of SFT->GRPO
+--- step 100
+runs/overnight3/best_focus600/checkpoint-100/eval.val.csv: all 281/300 = 93.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 49/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 33/50
+--- step 200
+runs/overnight3/best_focus600/checkpoint-200/eval.val.csv: all 282/300 = 94.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 49/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 34/50
+--- step 300
+runs/overnight3/best_focus600/checkpoint-300/eval.val.csv: all 282/300 = 94.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 49/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 33/50
+--- step 400
+runs/overnight3/best_focus600/checkpoint-400/eval.val.csv: all 280/300 = 93.3% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 48/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 34/50
+--- step 500
+runs/overnight3/best_focus600/checkpoint-500/eval.val.csv: all 281/300 = 93.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 49/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 34/50
+--- step 600
+runs/overnight3/best_focus600/checkpoint-600/eval.val.csv: all 283/300 = 94.3% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 49/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 35/50
+=== [2026-12-06 01:41:27] 2. seed repeats of D' vs H2' (train_split, scored on validation + heldout)
+=== [2026-12-06 01:41:27] seed 43: D'
+--- D' seed 43
+runs/overnight3/Dp_s43.val.csv: all 281/300 = 93.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 32/50
+runs/overnight3/Dp_s43.heldout.csv: all 159/200 = 79.5% | easy a+b 20/20 | easy a-b 19/20 | medium a*b 20/20 | medium a±b*c 20/20 | hard (x-y)*d 19/20 | HARD a*b±c (2x2) 61/100
+  COMBINED: all 440/500 = 88.0% | easy a+b 70/70 | easy a-b 69/70 | medium a*b 69/70 | medium a±b*c 70/70 | hard (x-y)*d 69/70 | HARD a*b±c (2x2) 93/150
+=== [2026-12-06 03:00:28] seed 43: H2' on top
+--- H2' seed 43
+runs/overnight3/H2p_s43.val.csv: all 284/300 = 94.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 50/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 36/50
+runs/overnight3/H2p_s43.heldout.csv: all 158/200 = 79.0% | easy a+b 20/20 | easy a-b 20/20 | medium a*b 20/20 | medium a±b*c 20/20 | hard (x-y)*d 19/20 | HARD a*b±c (2x2) 59/100
+  COMBINED: all 442/500 = 88.4% | easy a+b 70/70 | easy a-b 70/70 | medium a*b 69/70 | medium a±b*c 70/70 | hard (x-y)*d 68/70 | HARD a*b±c (2x2) 95/150
+=== [2026-12-06 04:14:54] seed 44: D'
+--- D' seed 44
+runs/overnight3/Dp_s44.val.csv: all 276/300 = 92.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 49/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 28/50
+runs/overnight3/Dp_s44.heldout.csv: all 154/200 = 77.0% | easy a+b 20/20 | easy a-b 20/20 | medium a*b 19/20 | medium a±b*c 20/20 | hard (x-y)*d 19/20 | HARD a*b±c (2x2) 56/100
+  COMBINED: all 430/500 = 86.0% | easy a+b 70/70 | easy a-b 70/70 | medium a*b 68/70 | medium a±b*c 69/70 | hard (x-y)*d 69/70 | HARD a*b±c (2x2) 84/150
+=== [2026-12-06 04:48:04] seed 44: H2' on top
+--- H2' seed 44
+runs/overnight3/H2p_s44.val.csv: all 282/300 = 94.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 49/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 34/50
+runs/overnight3/H2p_s44.heldout.csv: all 159/200 = 79.5% | easy a+b 20/20 | easy a-b 20/20 | medium a*b 18/20 | medium a±b*c 20/20 | hard (x-y)*d 19/20 | HARD a*b±c (2x2) 62/100
+  COMBINED: all 441/500 = 88.2% | easy a+b 70/70 | easy a-b 70/70 | medium a*b 67/70 | medium a±b*c 69/70 | hard (x-y)*d 69/70 | HARD a*b±c (2x2) 96/150
+=== [2026-12-06 05:17:18] 3. run D recipe with full prompt (max-prompt-len 256)
+runs/overnight3/D_fixed.val.csv: all 281/300 = 93.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 49/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 33/50
+=== [2026-12-06 05:49:03] ALL DONE

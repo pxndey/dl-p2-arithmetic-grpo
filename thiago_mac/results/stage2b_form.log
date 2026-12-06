@@ -1,0 +1,9 @@
+=== [2026-12-05 16:04:20] TRAIN H1_split_lr5e-5_fullprompt (prompt=split lr=5e-5)
+runs/stage2/H1_split_lr5e-5_fullprompt/checkpoint-100/val.csv: all 278/300 = 92.7% | easy a+b 49/50 | easy a-b 49/50 | medium a*b 46/50 | medium a±b*c 50/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 35/50
+runs/stage2/H1_split_lr5e-5_fullprompt/checkpoint-200/val.csv: all 279/300 = 93.0% | easy a+b 49/50 | easy a-b 50/50 | medium a*b 47/50 | medium a±b*c 50/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 34/50
+runs/stage2/H1_split_lr5e-5_fullprompt/checkpoint-300/val.csv: all 281/300 = 93.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 47/50 | medium a±b*c 50/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 35/50
+=== [2026-12-05 16:41:49] TRAIN H2_steps_lr5e-5_fullprompt (prompt=steps lr=5e-5)
+runs/stage2/H2_steps_lr5e-5_fullprompt/checkpoint-100/val.csv: all 282/300 = 94.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 49/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 34/50
+runs/stage2/H2_steps_lr5e-5_fullprompt/checkpoint-200/val.csv: all 282/300 = 94.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 49/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 34/50
+runs/stage2/H2_steps_lr5e-5_fullprompt/checkpoint-300/val.csv: all 281/300 = 93.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 49/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 33/50
+=== [2026-12-05 17:13:46] ALL DONE

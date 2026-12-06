@@ -1,0 +1,22 @@
+=== [2026-12-05 10:31:35] TRAIN lr=2e-5
+lr=2e-5 step=100 all: 78.33% easy: 100.00% medium: 77.00% hard: 58.00% 
+lr=2e-5 step=200 all: 88.33% easy: 99.00% medium: 95.00% hard: 71.00% 
+lr=2e-5 step=300 all: 90.67% easy: 100.00% medium: 97.00% hard: 75.00% 
+lr=2e-5 step=400 all: 90.67% easy: 100.00% medium: 97.00% hard: 75.00% 
+lr=2e-5 step=500 all: 90.33% easy: 100.00% medium: 97.00% hard: 74.00% 
+lr=2e-5 step=600 all: 90.33% easy: 100.00% medium: 97.00% hard: 74.00% 
+=== [2026-12-05 11:32:19] TRAIN lr=5e-5
+lr=5e-5 step=100 all: 89.33% easy: 99.00% medium: 96.00% hard: 73.00% 
+lr=5e-5 step=200 all: 91.33% easy: 100.00% medium: 98.00% hard: 76.00% 
+lr=5e-5 step=300 all: 92.33% easy: 100.00% medium: 98.00% hard: 79.00% 
+lr=5e-5 step=400 all: 92.00% easy: 100.00% medium: 98.00% hard: 78.00% 
+lr=5e-5 step=500 all: 92.67% easy: 100.00% medium: 98.00% hard: 80.00% 
+lr=5e-5 step=600 all: 93.00% easy: 100.00% medium: 98.00% hard: 81.00% 
+=== [2026-12-05 12:29:57] TRAIN lr=2e-4
+lr=2e-4 step=100 all: 93.67% easy: 100.00% medium: 99.00% hard: 82.00% 
+lr=2e-4 step=200 all: 91.00% easy: 100.00% medium: 99.00% hard: 74.00% 
+lr=2e-4 step=300 all: 93.33% easy: 100.00% medium: 99.00% hard: 81.00% 
+lr=2e-4 step=400 all: 92.33% easy: 100.00% medium: 99.00% hard: 78.00% 
+lr=2e-4 step=500 all: 92.33% easy: 100.00% medium: 98.00% hard: 79.00% 
+lr=2e-4 step=600 all: 93.00% easy: 100.00% medium: 98.00% hard: 81.00% 
+=== [2026-12-05 13:35:52] TRAIN lr=4e-4
