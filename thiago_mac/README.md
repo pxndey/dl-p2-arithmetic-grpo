@@ -1,10 +1,11 @@
-# Thiago's branch: step-prompt GRPO and trace SFT, run locally on a Mac (99.0% validation)
+# Thiago's branch: step-prompt GRPO and trace SFT, run locally on a Mac (99.0% validation, Kaggle 0.988)
 
 Everything here was trained on an Apple M3 Pro (MPS, FP32), using `Qwen/Qwen2.5-0.5B-Instruct` with LoRA r=8 on `q_proj` and `v_proj` (540,672 trainable parameters).
 
 **Best model:** `artifacts/trace-sft-adapter/`
 - **Validation:** 99.0% (297/300). The only errors are 3 of the 50 `a * b - c` questions with two 2-digit numbers.
-- **Test predictions:** `submission.csv`.
+- **Kaggle public leaderboard:** **0.988**, up from 0.90 for our previous best model.
+- **Test predictions:** `submission.csv` (the file that scored 0.988).
 
 ## Rules note: TA approval
 
@@ -23,15 +24,15 @@ The report must describe the SFT and GRPO stages separately.
 
 The last column is the `a*b - c` form with two 2-digit numbers.
 
-| Model | Overall | Hard | `a*b - c` 2x2 |
-|---|---:|---:|---:|
-| Base model, starter prompt | 46.7% | 3% | – |
-| Supplied GRPO baseline (150 steps) | 47.3% | – | – |
-| Base model, `steps` prompt (no training) | 69.7% | 49% | – |
-| D: GRPO, `steps` prompt, medium+hard, G=8, lr 1e-4, 400 steps | 93.3% | 82% | 32/50 |
-| D → rejection-sampling SFT → focused GRPO (Kaggle public 0.90) | 94.0% | 83% | 34/50 |
-| **↳ + SFT on step-by-step solutions (`tens` prompt)** | **99.0%** | **97%** | **47/50** |
-| ↳ + GRPO with per-step reward (100/200/300 steps) | 98.3–99.3% | – | 45–48/50 |
+| Model | Overall | Hard | `a*b - c` 2x2 | Kaggle |
+|---|---:|---:|---:|---:|
+| Base model, starter prompt | 46.7% | 3% | – | – |
+| Supplied GRPO baseline (150 steps) | 47.3% | – | – | – |
+| Base model, `steps` prompt (no training) | 69.7% | 49% | – | – |
+| D: GRPO, `steps` prompt, medium+hard, G=8, lr 1e-4, 400 steps | 93.3% | 82% | 32/50 | 0.899 |
+| D → rejection-sampling SFT → focused GRPO | 94.0% | 83% | 34/50 | 0.90 |
+| **↳ + SFT on step-by-step solutions (`tens` prompt)** | **99.0%** | **97%** | **47/50** | **0.988** |
+| ↳ + GRPO with per-step reward (100/200/300 steps) | 98.3–99.3% | 95–98% | 45–48/50 | not submitted |
 
 **Held-out check.** `make_split.py` holds out 200 training questions, 100 of them in the 2x2 form. On that form, combining held-out and validation questions gives 150 in total. Every model below was retrained on the remaining 1600 training questions.
 
@@ -47,10 +48,90 @@ The last column is the `a*b - c` form with two 2-digit numbers.
 
 1. **Prompt format is the first lever.** Asking for one operation per line with no prose (`steps` prompt) takes the untrained model from 46.7% to 69.7%. A verbose step-by-step prompt made the model ramble in LaTeX, and 94% of its answers couldn't be parsed.
 2. **GRPO plateaus at about 93%.**
-   - Every learning rate from 5e-5 to 4e-4 converges there.
+   - Every learning rate we tried from 5e-5 to 2e-4 converges there; 2e-5 stalls at about 90.7%.
    - 18 of 20 remaining errors are 2-digit × 2-digit products; the order of operations is always right.
    - The model gets each piece right on its own (×tens 99%, ×units 100%), but it never splits the product by itself. It does so in about 0.5% of samples, so RL and self-distillation have nothing to reinforce.
-3. **SFT on step-by-step solutions fixes it** (+5 pts validation, +47/150 on the hard form, held-out). **GRPO on top adds nothing measurable.**
+3. **SFT on step-by-step solutions fixes it** (+5 pts validation, +47/150 on the hard form, held-out, and 0.90 → 0.988 on Kaggle). **GRPO on top adds nothing measurable.**
+
+## Everything we tried
+
+All numbers are validation accuracy (300 questions). The "2x2" column counts correct answers on the 50 `a * b - c` questions with two 2-digit numbers, where almost all errors are. One question is worth 0.33 pts overall and 2 pts on the 2x2 form, so differences of 1–2 questions are noise.
+
+### 1. Prompt design (no training)
+
+| Prompt | Overall | Notes |
+|---|---:|---|
+| Starter prompt (`orig`) | 46.7% | The model answers in one shot with no working; hard 3%. |
+| Verbose "show your steps" prompt | – | It rambles in LaTeX; 282/300 answers can't be parsed. |
+| **`steps`**: one `a op b = c` per line, no prose, one worked example | **69.7%** | Hard 49%. Used for all later GRPO runs. |
+| `split`: also asks to split 2-digit × 2-digit products by tens and units | – | Untrained, 49/50 of the 2x2 form can't be parsed. It only works on an adapter already trained on `steps`. |
+
+### 2. GRPO recipe (from scratch; `baseline.py train`)
+
+| Run | Change | Overall | Hard |
+|---|---|---:|---:|
+| Supplied baseline | Starter prompt, lr 2e-5, 150 steps | 47.3% | – |
+| Long baseline | Starter prompt, 1000 steps | 50.0% | – |
+| A | `steps` prompt, lr 1e-4 | 92.7% | 80% |
+| B | A + train on medium and hard only | 93.0% | 81% |
+| C | B + partial-credit reward (closeness of the wrong answer) | 93.0% | 81% |
+| **D** | **B + group size G=8 (400 steps)** | **93.3%** | **82%** |
+| E | C + LoRA on q,k,v,o at r=7 (946k params) | 92.0% | – |
+| D-fixed | D with the full prompt (`--max-prompt-len 256`, see bugs) | 93.7% | 83% |
+
+**Learning rate × steps sweep** (D setup, 600 steps, checkpoint every 100):
+
+| lr | Best | Final |
+|---|---:|---:|
+| 2e-5 | 90.7% | 90.3% |
+| 5e-5 | 93.0% | 93.0% |
+| 1e-4 (run D) | 93.3% | 93.3% |
+| 2e-4 | 93.7% (step 100) | 93.0% |
+
+Hyperparameters are not the lever: everything from 5e-5 up converges to about 93%.
+
+### 3. Targeting the 2x2 form (continued from run D)
+
+| Attempt | Overall | 2x2 | Result |
+|---|---:|---:|---|
+| D + `split` prompt, no training | 89.7% | 36/50 | Helps 2x2 slightly but hurts the other forms. |
+| G1/G3: GRPO on the 2x2 form only, `split` prompt | 88–91% | 32–34 | Invalid: the prompt was cut off (truncation bug). |
+| H1: same, `split` prompt with the full prompt | 92.7–93.7% | 34–35 | Small gain at best. |
+| H2: GRPO on the 2x2 form only, `steps` prompt, lr 5e-5 | 93.7–94.0% | 33–34 | Small gain at best. |
+| 600-step version of H2, started from the 0.90 model | 93.3–94.3% | 33–35 | Flat. |
+| Rejection-sampling SFT (the model's own correct answers) | 93.7% | 34 | No change. |
+| ↳ + focused GRPO | 94.0% | 34 | Kaggle 0.90. |
+
+**Seed repeats on the held-out split** (3 seeds) show that focused GRPO gives a small but real gain on the 2x2 form, 91–96 vs 82–93 correct out of 150. That is far smaller than what step-by-step SFT gives.
+
+### 4. Why GRPO stalled
+
+- On the 2x2 form the model gets each piece right on its own:
+  - × tens digit: 99%
+  - × units digit: 100%
+  - adding the two parts: 96%
+  - the final subtraction: 88%
+- The whole product written in one line is right only 64% of the time.
+- Asked to split the product by tens and units, it does so in only **0.5% of samples (base model) and 0% (adapter)**. Correct splits: 0%.
+- GRPO and self-distillation can only reinforce behaviour the model already produces, so they had nothing to work with.
+
+### 5. Step-by-step solutions (TA-approved; final model)
+
+| Attempt | Overall | 2x2 | Held-out 2x2 (of 150) |
+|---|---:|---:|---:|
+| **SFT on step-by-step solutions** (`tens` format; lr 1e-4, 2 epochs, CPU) | **99.0%** | **47/50** | **139** |
+| ↳ + GRPO with per-step reward, lr 5e-5, medium+hard (100/200/300 steps) | 98.3–99.3% | 45–48 | 138–141 |
+
+**How the per-step reward scores a completion:**
+- correct final answer: 0.8 + 0.2 × (fraction of correct working lines);
+- wrong but parseable answer: 0.1 + 0.4 × that fraction;
+- unparseable answer: 0.
+
+A line only counts if it uses numbers from the question (or their tens and units) or from earlier lines. Repeated lines count once.
+
+It did not improve on SFT alone, so the submitted model is SFT only.
+
+**The 3 remaining validation errors** are off-by-100 slips while carrying or borrowing (`57 * 70 = 4090`, `7566 - 68 = 7508`, `3072 - 67 = 2905`). The split into tens and units was correct in every case.
 
 ## Bugs worth knowing about (they may affect other branches)
 
