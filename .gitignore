@@ -12,3 +12,15 @@ starter/*.ipynb
 
 # Keep experiment logs (the global gitignore drops *.log)
 !results/*.log
+
+# Thiago branch: provided data, generated splits and run outputs
+thiago_mac/runs/
+thiago_mac/train.csv
+thiago_mac/validation.csv
+thiago_mac/test.csv
+thiago_mac/train_split.csv
+thiago_mac/heldout.csv
+thiago_mac/sample_submission.csv
+.ipynb_checkpoints/
+thiago_mac/logs/
+thiago_mac/*_executed.ipynb

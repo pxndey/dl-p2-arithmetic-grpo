@@ -65,13 +65,16 @@ def sample(a):
 
 def train(a):
     import torch
-    from peft import PeftModel
+    from peft import PeftModel, LoraConfig, get_peft_model
     from transformers import set_seed
-    from baseline import load_base, device_stats, CAP
+    from baseline import load_base, device_stats, CAP, TARGETS
     set_seed(a.seed)
     # eager attention: on Apple MPS the sdpa backward pass sometimes returns gradients ~1000x too large (NaN in SFT).
-    model, tok, precision, device = load_base(a.device, attn=a.attn)
-    model = PeftModel.from_pretrained(model, str(a.adapter), is_trainable=True)
+    # The base model is loaded in FP32 on every device: this loop has no autocast, and FP32 matches the Mac runs.
+    model, tok, precision, device = load_base(a.device, attn=a.attn, precision='fp32')
+    if a.adapter: model = PeftModel.from_pretrained(model, str(a.adapter), is_trainable=True)
+    else:  # fresh LoRA (same construction as baseline.py train), so SFT can be the first stage and rank/targets can vary
+        model = get_peft_model(model, LoraConfig(task_type='CAUSAL_LM', r=a.rank, lora_alpha=2 * a.rank, target_modules=TARGETS[a.targets], lora_dropout=0.0, bias='none'))
     for p in model.parameters():
         if p.requires_grad: p.data = p.data.float()
     n = sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -80,6 +83,9 @@ def train(a):
     if a.clean:  # keep only plain working lines (digits, operators, '=') followed by the FINAL line; format check only
         ok = lambda t: all(re.fullmatch(r'[\d\s()+\-*=]+', l) for l in t.strip().splitlines()[:-1]) and t.strip().splitlines()[-1].startswith('FINAL:')
         n0 = len(examples); examples = [e for e in examples if ok(e['completion'])]; print(f'Clean-format filter kept {len(examples)}/{n0}')
+    if a.repeat > 1:  # reweighting: repeat the training examples of one question form (default: 2-digit x 2-digit)
+        hit = [e for e in examples if re.fullmatch(a.repeat_regex, e['expression'])]
+        examples += hit * (a.repeat - 1); print(f'Repeated {len(hit)} examples matching {a.repeat_regex!r} x{a.repeat}')
     seqs = []
     for e in examples:
         prompt = tok.apply_chat_template(messages(e['expression'], a.prompt), tokenize=False, add_generation_prompt=True)
@@ -135,7 +141,9 @@ if __name__ == '__main__':
     s.add_argument('--batch', type=int, default=2, help='prompts per generate call (x samples each); keep small on MPS'); s.add_argument('--seed', type=int, default=42)
     s.add_argument('--device', default='auto', choices=['auto', 'cuda', 'mps', 'cpu'])
     t = sub.add_parser('train')
-    t.add_argument('--adapter', type=Path, required=True); t.add_argument('--samples', type=Path, required=True)
+    t.add_argument('--adapter', type=Path, default=None, help='adapter to continue from; omit to start from a fresh LoRA (--rank, --targets)'); t.add_argument('--samples', type=Path, required=True)
+    t.add_argument('--rank', type=int, default=8); t.add_argument('--targets', default='qv', choices=['qv', 'attn'], help='fresh LoRA only')
+    t.add_argument('--repeat', type=int, default=1, help='repeat examples matching --repeat-regex this many times per epoch'); t.add_argument('--repeat-regex', dest='repeat_regex', default=r'\d\d \* \d\d [-+] \d+')
     t.add_argument('--output', type=Path, required=True); t.add_argument('--prompt', default='steps')
     t.add_argument('--epochs', type=int, default=2); t.add_argument('--attn', default='eager', choices=['eager', 'sdpa']); t.add_argument('--no-clean', dest='clean', action='store_false'); t.add_argument('--skip-grad-above', dest='skip_grad_above', type=float, default=100.0); t.add_argument('--batch', type=int, default=8)
     t.add_argument('--lr', type=float, default=1e-5); t.add_argument('--max-steps', dest='max_steps', type=int, default=0, help='stop early (for testing)'); t.add_argument('--seed', type=int, default=42)

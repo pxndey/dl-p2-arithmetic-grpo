@@ -133,6 +133,20 @@ It did not improve on SFT alone, so the submitted model is SFT only.
 
 **The 3 remaining validation errors** are off-by-100 slips while carrying or borrowing (`57 * 70 = 4090`, `7566 - 68 = 7508`, `3072 - 67 = 2905`). The split into tens and units was correct in every case.
 
+## Next experiments on HPC (`hpc_pipeline.ipynb`, not run yet)
+
+The notebook runs on a CUDA GPU from this folder and skips any step whose output already exists. It tests four changes
+aimed at the remaining carry/borrow slips, selecting on validation + held-out (150 hard-form questions):
+
+- **Finer traces** (`make_traces.py --format`, with a prompt of the same name):
+  - `tens_sub`: the final subtraction is done tens first, then units.
+  - `fine`: also writes the product by the tens digit before the product by the tens.
+- **More SFT on the hard form**: `sft.py train --epochs 5 --repeat 3` repeats the 2x2 examples.
+- **Larger LoRA**: `sft.py train` can now start from a fresh LoRA (`--rank`, `--targets`); r=14 on q,v and r=7 on q,k,v,o are both 946,176 parameters.
+- **GRPO on top with `--beta 0`**: for a LoRA model TRL measures the KL against the base model with the adapter off, so the old hardcoded `beta=0.02` pulled the SFT policy back. `mine.py` selects the training questions the adapter still gets wrong when sampling, and `--batch`/`--accum` give 4 prompts per optimizer step instead of 1.
+
+`--precision fp32` (train, predict, mine) reproduces the Mac's FP32 on a GPU. `step_score` now ignores repeated lines instead of counting them as wrong.
+
 ## Bugs worth knowing about (they may affect other branches)
 
 - **TRL `max_prompt_length` truncates from the left.** The starter value of 128 cuts off any longer prompt: `steps` is 131 tokens, and `split`/`tens` are about 190, so the question itself gets dropped. Use `--max-prompt-len 256`; training prints the longest prompt and warns when it would be cut.

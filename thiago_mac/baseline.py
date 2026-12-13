@@ -6,11 +6,12 @@ MPS and CPU run in FP32, which is slower but avoids mixed-precision gaps on thos
 """
 import argparse, csv, json, time
 from pathlib import Path
-from reward import messages, parse_answer
+from reward import messages, parse_answer, PROMPTS
 
 MODEL = 'Qwen/Qwen2.5-0.5B-Instruct'
 CAP = 1_000_000
 MAX_NEW_TOKENS_RULE = 128  # competition limit on generated tokens at inference
+TARGETS = {'qv': ['q_proj', 'v_proj'], 'attn': ['q_proj', 'k_proj', 'v_proj', 'o_proj']}  # r=14 qv and r=7 attn are both 946,176 params
 
 def pick_device(name='auto'):
     import torch
@@ -20,16 +21,17 @@ def pick_device(name='auto'):
     if name == 'mps' and not torch.backends.mps.is_available(): raise RuntimeError('MPS requested but not available.')
     return name
 
-def load_base(device='auto', attn='sdpa'):
-    """Returns model, tokenizer, precision ('bf16' | 'fp16' | 'fp32') and device name."""
+def load_base(device='auto', attn='sdpa', precision='auto'):
+    """Returns model, tokenizer, precision ('bf16' | 'fp16' | 'fp32') and device name.
+    precision='auto' keeps the starter behaviour; pass 'fp32' to match the Mac runs exactly on a GPU."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     device = pick_device(device)
-    if device == 'cuda':
+    if device != 'cuda':
+        precision = 'fp32'
+    elif precision == 'auto':
         # V100/T4 do not support native BF16. No FlashAttention or vLLM required.
         precision = 'bf16' if torch.cuda.get_device_capability()[0] >= 8 else 'fp16'
-    else:
-        precision = 'fp32'
     dtype = {'bf16': torch.bfloat16, 'fp16': torch.float16, 'fp32': torch.float32}[precision]
     tok = AutoTokenizer.from_pretrained(MODEL, padding_side='left')
     if tok.pad_token is None: tok.pad_token = tok.eos_token
@@ -54,8 +56,8 @@ def train(a):
     from trl import GRPOConfig, GRPOTrainer
     from reward import arithmetic_reward, partial_reward, step_reward
     set_seed(a.seed)
-    model,tok,precision,device=load_base(a.device)
-    targets={'qv':['q_proj','v_proj'],'attn':['q_proj','k_proj','v_proj','o_proj']}[a.targets]
+    model,tok,precision,device=load_base(a.device,precision=a.precision)
+    targets=TARGETS[a.targets]
     if a.init_adapter:  # continue training an existing adapter (same LoRA shape) instead of a fresh one
         from peft import PeftModel
         model=PeftModel.from_pretrained(model,str(a.init_adapter),is_trainable=True)
@@ -78,8 +80,11 @@ def train(a):
     print(f'Longest training prompt: {longest} tokens (max_prompt_length={a.max_prompt_len})')
     if longest>a.max_prompt_len: print(f'WARNING: prompts longer than {a.max_prompt_len} tokens will be truncated from the left during training; use --max-prompt-len {longest}')
     ds=Dataset.from_list([{'prompt':messages(r['expression'],a.prompt),'answer':int(r['answer']),'expression':r['expression']} for r in rows])
-    # 4 completions per prompt; 2 completions per forward/backward microbatch.
-    cfg=GRPOConfig(output_dir=str(a.output),max_steps=a.steps,per_device_train_batch_size=2,gradient_accumulation_steps=4,num_generations=a.num_gen,max_prompt_length=a.max_prompt_len,max_completion_length=a.max_tokens,learning_rate=a.lr,temperature=a.temp,top_p=1.0,top_k=None,beta=0.02,loss_type='grpo',num_iterations=1,fp16=precision=='fp16',bf16=precision=='bf16',use_cpu=device=='cpu',gradient_checkpointing=True,gradient_checkpointing_kwargs={'use_reentrant':False},use_vllm=False,logging_steps=5,save_strategy='steps' if a.save_every else 'no',save_steps=a.save_every or 500,save_only_model=True,report_to='none',remove_unused_columns=False,seed=a.seed)
+    # Starter: 4 completions per prompt; 2 completions per forward/backward microbatch. TRL generates batch*accum completions
+    # per optimizer step, so each step sees batch*accum/num_gen prompts (starter: 2; G=8 with the starter batch: only 1).
+    assert (a.batch*a.accum)%a.num_gen==0, f'--batch {a.batch} x --accum {a.accum} must be a multiple of --num-gen {a.num_gen}'
+    print(f'GRPO: {a.num_gen} completions per prompt, {a.batch*a.accum//a.num_gen} prompts per optimizer step, beta={a.beta}')
+    cfg=GRPOConfig(output_dir=str(a.output),max_steps=a.steps,per_device_train_batch_size=a.batch,gradient_accumulation_steps=a.accum,num_generations=a.num_gen,max_prompt_length=a.max_prompt_len,max_completion_length=a.max_tokens,learning_rate=a.lr,temperature=a.temp,top_p=1.0,top_k=None,beta=a.beta,loss_type='grpo',num_iterations=1,fp16=precision=='fp16',bf16=precision=='bf16',use_cpu=device=='cpu',gradient_checkpointing=True,gradient_checkpointing_kwargs={'use_reentrant':False},use_vllm=False,logging_steps=5,save_strategy='steps' if a.save_every else 'no',save_steps=a.save_every or 500,save_only_model=True,report_to='none',remove_unused_columns=False,seed=a.seed)
     trainer=GRPOTrainer(model=model,args=cfg,processing_class=tok,reward_funcs={'orig':arithmetic_reward,'partial':partial_reward,'step':step_reward}[a.reward],train_dataset=ds)
     start=time.monotonic()
     if device=='cuda': torch.cuda.reset_peak_memory_stats()
@@ -96,7 +101,7 @@ def predict(a):
     import torch
     from peft import PeftModel
     assert 0<a.max_tokens<=MAX_NEW_TOKENS_RULE, f'max_new_tokens must be <= {MAX_NEW_TOKENS_RULE}'
-    model,tok,_,device=load_base(a.device)
+    model,tok,_,device=load_base(a.device,precision=a.precision)
     if a.adapter: model=PeftModel.from_pretrained(model,str(a.adapter))
     # Use the prompt the adapter was trained with unless --prompt is given explicitly.
     saved=a.adapter/'run_config.json' if a.adapter else None
@@ -127,6 +132,9 @@ def predict(a):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(); sub=p.add_subparsers(dest='mode',required=True)
-    t=sub.add_parser('train'); t.add_argument('--data',type=Path,default=Path('train.csv')); t.add_argument('--output',type=Path,default=Path('run')); t.add_argument('--steps',type=int,default=150); t.add_argument('--rank',type=int,default=8); t.add_argument('--lr',type=float,default=2e-5); t.add_argument('--seed',type=int,default=42); t.add_argument('--device',default='auto',choices=['auto','cuda','mps','cpu']); t.add_argument('--prompt',default='orig',choices=['orig','steps','split','tens']); t.add_argument('--targets',default='qv',choices=['qv','attn']); t.add_argument('--difficulties',default='easy,medium,hard'); t.add_argument('--num-gen',dest='num_gen',type=int,default=4); t.add_argument('--temp',type=float,default=0.9); t.add_argument('--reward',default='orig',choices=['orig','partial','step']); t.add_argument('--max-prompt-len',dest='max_prompt_len',type=int,default=128,help='TRL max_prompt_length (starter: 128; steps prompt needs 131, split 186)'); t.add_argument('--expr-regex',dest='expr_regex',default=None,help='train only on expressions fully matching this regex'); t.add_argument('--init-adapter',dest='init_adapter',type=Path,default=None,help='start from this adapter instead of a fresh LoRA'); t.add_argument('--save-every',dest='save_every',type=int,default=0,help='save adapter checkpoints every N steps (0 = only final)'); t.add_argument('--max-tokens',dest='max_tokens',type=int,default=128,help='max completion length during GRPO sampling (starter baseline used 64)')
-    e=sub.add_parser('predict'); e.add_argument('--device',default='auto',choices=['auto','cuda','mps','cpu']); e.add_argument('--max-tokens',dest='max_tokens',type=int,default=128,help='max new tokens at inference, <=128 by competition rules (starter baseline used 64)'); e.add_argument('--data',type=Path,default=Path('validation.csv')); e.add_argument('--adapter',type=Path); e.add_argument('--output',type=Path,default=Path('predictions.csv')); e.add_argument('--batch',type=int,default=8); e.add_argument('--limit',type=int,default=0); e.add_argument('--prompt',default=None,choices=['orig','steps','split','tens'])
+    t=sub.add_parser('train'); t.add_argument('--data',type=Path,default=Path('train.csv')); t.add_argument('--output',type=Path,default=Path('run')); t.add_argument('--steps',type=int,default=150); t.add_argument('--rank',type=int,default=8); t.add_argument('--lr',type=float,default=2e-5); t.add_argument('--seed',type=int,default=42); t.add_argument('--device',default='auto',choices=['auto','cuda','mps','cpu']); t.add_argument('--prompt',default='orig',choices=list(PROMPTS)); t.add_argument('--targets',default='qv',choices=['qv','attn']); t.add_argument('--difficulties',default='easy,medium,hard'); t.add_argument('--num-gen',dest='num_gen',type=int,default=4); t.add_argument('--temp',type=float,default=0.9); t.add_argument('--reward',default='orig',choices=['orig','partial','step']); t.add_argument('--max-prompt-len',dest='max_prompt_len',type=int,default=128,help='TRL max_prompt_length (starter: 128; steps prompt needs 131, split 186)'); t.add_argument('--expr-regex',dest='expr_regex',default=None,help='train only on expressions fully matching this regex'); t.add_argument('--init-adapter',dest='init_adapter',type=Path,default=None,help='start from this adapter instead of a fresh LoRA'); t.add_argument('--save-every',dest='save_every',type=int,default=0,help='save adapter checkpoints every N steps (0 = only final)'); t.add_argument('--max-tokens',dest='max_tokens',type=int,default=128,help='max completion length during GRPO sampling (starter baseline used 64)')
+    t.add_argument('--beta',type=float,default=0.02,help='KL penalty. For a LoRA model TRL measures the KL against the BASE model (adapter disabled), so use 0 when starting from --init-adapter')
+    t.add_argument('--batch',type=int,default=2,help='completions per forward/backward microbatch'); t.add_argument('--accum',type=int,default=4,help='gradient accumulation; batch*accum must be a multiple of --num-gen')
+    t.add_argument('--precision',default='auto',choices=['auto','fp32','bf16','fp16'],help='CUDA only; auto = starter behaviour (bf16/fp16)')
+    e=sub.add_parser('predict'); e.add_argument('--device',default='auto',choices=['auto','cuda','mps','cpu']); e.add_argument('--max-tokens',dest='max_tokens',type=int,default=128,help='max new tokens at inference, <=128 by competition rules (starter baseline used 64)'); e.add_argument('--data',type=Path,default=Path('validation.csv')); e.add_argument('--adapter',type=Path); e.add_argument('--output',type=Path,default=Path('predictions.csv')); e.add_argument('--batch',type=int,default=8); e.add_argument('--limit',type=int,default=0); e.add_argument('--prompt',default=None,choices=list(PROMPTS)); e.add_argument('--precision',default='auto',choices=['auto','fp32','bf16','fp16'],help='CUDA only; auto = starter behaviour (bf16/fp16)')
     a=p.parse_args(); (train if a.mode=='train' else predict)(a)
