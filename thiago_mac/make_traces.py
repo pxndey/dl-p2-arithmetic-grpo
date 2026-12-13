@@ -4,15 +4,20 @@ Intermediate values are computed by code; the final answer is checked against th
 are created and no validation/test data is touched. 2-digit x 2-digit products are split into tens and units of the
 second factor (the format of the 'tens' prompt), so each piece is a 2-digit x 1-digit product the model does reliably.
 --format tens_sub also splits the final subtraction (tens, then units); --format fine also writes the product by the
-tens digit before the product by the tens. Use the prompt with the same name as the format.
+tens digit before the product by the tens. --format low2 is 'tens' with the final subtraction done on the last two
+digits of the product, so no borrow crosses the hundreds. --format tens_chk is 'tens' plus a check line that adds the
+subtracted number back; for every 2-digit x 2-digit question it also writes a second solution whose first subtraction is
+deliberately wrong, is caught by the check and is redone (that wrong line is listed in 'mask_lines' and sft.py leaves
+it out of the loss). --format tens_rev is 'tens' with every result of a 2-digit x 2-digit question written twice,
+digits right to left and then normally. Use the prompt with the same name as the format.
 Usage: python make_traces.py --data train.csv --format tens --output runs/traces/train.jsonl
 """
-import argparse, csv, json, re
+import argparse, csv, json, random, re
 from pathlib import Path
 from reward import parse_answer
 
 
-FORMATS = ('tens', 'tens_sub', 'fine')   # each has a prompt of the same name in reward.PROMPTS
+FORMATS = ('tens', 'tens_sub', 'fine', 'low2', 'tens_chk', 'tens_rev')   # each has a prompt of the same name in reward.PROMPTS
 
 
 def mul_lines(a, b, fmt='tens'):
@@ -28,12 +33,43 @@ def mul_lines(a, b, fmt='tens'):
     return lines + [f'{a} * {u} = {a * u}', f'{a * t} + {a * u} = {a * b}'], a * b
 
 
-def sub_lines(p, c, split):
-    """Lines computing p - c; with split, a 2-digit c is subtracted tens first, then units. Returns (lines, result)."""
+def sub_lines(p, c, mode=None):
+    """Lines computing p - c. Returns (lines, result).
+    mode 'tens': a 2-digit c is subtracted tens first, then units.
+    mode 'low2': c is subtracted from the last two digits of p (plus one hundred when they are smaller than c), and the
+    result is added to the remaining hundreds: 6786 - 47 -> 86 - 47 = 39, 6700 + 39 = 6739;
+    1836 - 66 -> 136 - 66 = 70, 1700 + 70 = 1770. The borrow never crosses the hundreds."""
+    one = [f'{p} - {c} = {p - c}'], p - c
+    if mode == 'low2':
+        low = p % 100 if p % 100 >= c else p % 100 + 100
+        high = p - low
+        if high <= 0 or c >= 100: return one        # p - c is already a small subtraction (or c is not 2-digit)
+        return [f'{low} - {c} = {low - c}', f'{high} + {low - c} = {p - c}'], p - c
     t, u = c // 10 * 10, c % 10
-    if not split or c < 10 or u == 0:
-        return [f'{p} - {c} = {p - c}'], p - c
+    if mode != 'tens' or c < 10 or u == 0: return one
     return [f'{p} - {t} = {p - t}', f'{p - t} - {u} = {p - c}'], p - c
+
+
+def reversed_first(line):
+    """'1692 - 15 = 1677' -> '1692 - 15 = 7761 -> 1677': the digits of the result right to left, then the result.
+    Written right to left, each digit depends only on digits already written (carries and borrows move leftwards)."""
+    lhs, res = line.rsplit(' = ', 1)
+    return f'{lhs} = {res[::-1]} -> {res}'
+
+
+def corrupted_trace(e, key):
+    """For 'a * b - c' with two 2-digit factors: a tens_chk solution whose first subtraction is off by 10 or 100 (the
+    errors the model makes), followed by the check that exposes it, the corrected subtraction and its check.
+    Returns (text, index of the wrong line) or None for other questions. The wrong line is for context only."""
+    m = re.fullmatch(r'(\d+) \* (\d+) - (\d+)', e)
+    if not m: return None
+    a, b, c = map(int, m.groups())
+    if a < 10 or b < 10: return None
+    lines, p = mul_lines(a, b, 'tens_chk'); r = p - c
+    d = random.Random(key).choice([d for d in (10, -10, 100, -100) if r + d > 0])
+    wrong = len(lines)
+    lines += [f'{p} - {c} = {r + d}', f'{r + d} + {c} = {p + d}', f'{p} - {c} = {r}', f'{r} + {c} = {p}']
+    return '\n'.join(lines + [f'FINAL: {r}']), wrong
 
 
 def trace(e, fmt='tens'):
@@ -44,7 +80,11 @@ def trace(e, fmt='tens'):
     elif m := re.fullmatch(r'(\d+) \* (\d+) - (\d+)', e):             # a * b - c
         a, b, c = map(int, m.groups()); lines, p = mul_lines(a, b, fmt)
         # the subtraction is split only after a split (2-digit x 2-digit) product, as the prompt says
-        more, r = sub_lines(p, c, split=fmt != 'tens' and a >= 10 and b >= 10); lines += more
+        two = a >= 10 and b >= 10
+        mode = None if fmt in ('tens', 'tens_chk', 'tens_rev') or not two else 'low2' if fmt == 'low2' else 'tens'
+        more, r = sub_lines(p, c, mode); lines += more
+        if fmt == 'tens_chk' and two: lines.append(f'{r} + {c} = {p}')      # check: adding c back must give the product
+        if fmt == 'tens_rev' and two: lines = [reversed_first(l) for l in lines]
     elif m := re.fullmatch(r'(\d+) \+ (\d+) \* (\d+)', e):            # a + b * c
         a, b, c = map(int, m.groups()); lines, p = mul_lines(b, c, fmt)
         lines.append(f'{a} + {p} = {a + p}'); r = a + p
@@ -69,7 +109,10 @@ if __name__ == '__main__':
         t = trace(r['expression'], a.format)
         assert parse_answer(t) == int(r['answer']), (r, t)   # every trace must end in the provided label
         out.append({'id': r['id'], 'expression': r['expression'], 'completion': t})
+        if a.format == 'tens_chk' and (bad := corrupted_trace(r['expression'], r['id'])):
+            assert parse_answer(bad[0]) == int(r['answer']), (r, bad)
+            out.append({'id': r['id'], 'expression': r['expression'], 'completion': bad[0], 'mask_lines': [bad[1]]})
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(''.join(json.dumps(o) + '\n' for o in out))
     print(f'Wrote {len(out)} traces ({a.format} format) to {a.output}; all match the training labels.')
-    for o in out[:3]: print('---', o['expression']); print(o['completion'])
+    for o in out[:3] + [o for o in out if 'mask_lines' in o][:1]: print('---', o['expression'], '(line(s) left out of the loss: %s)' % o['mask_lines'] if 'mask_lines' in o else ''); print(o['completion'])

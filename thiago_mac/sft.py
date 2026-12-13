@@ -63,6 +63,24 @@ def sample(a):
     print(f"Kept {len(kept)} correct completions. Questions with >=1 correct: focus {stats['focus'][0]}/{stats['focus'][1]}, other {stats['other'][0]}/{stats['other'][1]}")
 
 
+def completion_ids(tok, completion, mask_lines=()):
+    """Token ids and loss labels for a completion (+ end-of-turn). Lines listed in mask_lines (0-based) get label -100:
+    the model reads them as context but is not trained to write them. Used for the deliberately wrong line of a
+    check-and-correct trace (make_traces.py --format tens_chk), so the model learns to correct an error, not to make it."""
+    text = completion + '<|im_end|>'
+    if not mask_lines:
+        ids = tok(text, add_special_tokens=False)['input_ids']; return ids, list(ids)
+    spans, pos = [], 0
+    for i, line in enumerate(completion.split('\n')):
+        if i in mask_lines: spans.append((pos, pos + len(line)))
+        pos += len(line) + 1
+    enc = tok(text, add_special_tokens=False, return_offsets_mapping=True)
+    ids = enc['input_ids']
+    labels = [-100 if any(s <= a < e for s, e in spans) else t for t, (a, b) in zip(ids, enc['offset_mapping'])]
+    assert any(l == -100 for l in labels), 'mask_lines matched no token'
+    return ids, labels
+
+
 def train(a):
     import torch
     from peft import PeftModel, LoraConfig, get_peft_model
@@ -74,25 +92,25 @@ def train(a):
     model, tok, precision, device = load_base(a.device, attn=a.attn, precision='fp32')
     if a.adapter: model = PeftModel.from_pretrained(model, str(a.adapter), is_trainable=True)
     else:  # fresh LoRA (same construction as baseline.py train), so SFT can be the first stage and rank/targets can vary
-        model = get_peft_model(model, LoraConfig(task_type='CAUSAL_LM', r=a.rank, lora_alpha=2 * a.rank, target_modules=TARGETS[a.targets], lora_dropout=0.0, bias='none'))
+        model = get_peft_model(model, LoraConfig(task_type='CAUSAL_LM', r=a.rank, lora_alpha=2 * a.rank, target_modules=TARGETS[a.targets], lora_dropout=a.dropout, bias='none'))
     for p in model.parameters():
         if p.requires_grad: p.data = p.data.float()
     n = sum(p.numel() for p in model.parameters() if p.requires_grad)
     print(f'Trainable parameters: {n:,}'); assert 0 < n <= CAP
     examples = [json.loads(l) for l in open(a.samples)]
     if a.clean:  # keep only plain working lines (digits, operators, '=') followed by the FINAL line; format check only
-        ok = lambda t: all(re.fullmatch(r'[\d\s()+\-*=]+', l) for l in t.strip().splitlines()[:-1]) and t.strip().splitlines()[-1].startswith('FINAL:')
+        ok = lambda t: all(re.fullmatch(r'[\d\s()+\-*=>]+', l) for l in t.strip().splitlines()[:-1]) and t.strip().splitlines()[-1].startswith('FINAL:')
         n0 = len(examples); examples = [e for e in examples if ok(e['completion'])]; print(f'Clean-format filter kept {len(examples)}/{n0}')
     if a.repeat > 1:  # reweighting: repeat the training examples of one question form (default: 2-digit x 2-digit)
         hit = [e for e in examples if re.fullmatch(a.repeat_regex, e['expression'])]
         examples += hit * (a.repeat - 1); print(f'Repeated {len(hit)} examples matching {a.repeat_regex!r} x{a.repeat}')
-    seqs = []
+    seqs = []; masked = 0
     for e in examples:
         prompt = tok.apply_chat_template(messages(e['expression'], a.prompt), tokenize=False, add_generation_prompt=True)
         p_ids = tok(prompt, add_special_tokens=False)['input_ids']
-        c_ids = tok(e['completion'] + '<|im_end|>', add_special_tokens=False)['input_ids']
-        seqs.append((p_ids + c_ids, [-100] * len(p_ids) + c_ids))
-    print(f'SFT examples: {len(seqs)}  epochs: {a.epochs}  batch: {a.batch}  lr: {a.lr}')
+        c_ids, c_lab = completion_ids(tok, e['completion'], e.get('mask_lines', ()))
+        seqs.append((p_ids + c_ids, [-100] * len(p_ids) + c_lab)); masked += sum(x != y for x, y in zip(c_ids, c_lab))
+    print(f'SFT examples: {len(seqs)}  epochs: {a.epochs}  batch: {a.batch}  lr: {a.lr}' + (f'  completion tokens excluded from the loss: {masked}' if masked else ''))
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=a.lr, weight_decay=0.0)
     total = a.epochs * ((len(seqs) + a.batch - 1) // a.batch)
     model.train(); step = 0; log = []; start = time.monotonic(); warm = max(1, int(0.1 * total))
@@ -142,10 +160,11 @@ if __name__ == '__main__':
     s.add_argument('--device', default='auto', choices=['auto', 'cuda', 'mps', 'cpu'])
     t = sub.add_parser('train')
     t.add_argument('--adapter', type=Path, default=None, help='adapter to continue from; omit to start from a fresh LoRA (--rank, --targets)'); t.add_argument('--samples', type=Path, required=True)
-    t.add_argument('--rank', type=int, default=8); t.add_argument('--targets', default='qv', choices=['qv', 'attn'], help='fresh LoRA only')
+    t.add_argument('--rank', type=int, default=8); t.add_argument('--targets', default='qv', choices=['qv', 'attn', 'qvd', 'mlp'], help='fresh LoRA only')
     t.add_argument('--repeat', type=int, default=1, help='repeat examples matching --repeat-regex this many times per epoch'); t.add_argument('--repeat-regex', dest='repeat_regex', default=r'\d\d \* \d\d [-+] \d+')
     t.add_argument('--output', type=Path, required=True); t.add_argument('--prompt', default='steps')
     t.add_argument('--epochs', type=int, default=2); t.add_argument('--attn', default='eager', choices=['eager', 'sdpa']); t.add_argument('--no-clean', dest='clean', action='store_false'); t.add_argument('--skip-grad-above', dest='skip_grad_above', type=float, default=100.0); t.add_argument('--batch', type=int, default=8)
     t.add_argument('--lr', type=float, default=1e-5); t.add_argument('--max-steps', dest='max_steps', type=int, default=0, help='stop early (for testing)'); t.add_argument('--seed', type=int, default=42)
     t.add_argument('--device', default='auto', choices=['auto', 'cuda', 'mps', 'cpu'])
+    t.add_argument('--dropout', type=float, default=0.0, help='LoRA dropout, fresh LoRA only (active in training, off at inference); 0 = the earlier runs')
     a = p.parse_args(); (sample if a.mode == 'sample' else train)(a)

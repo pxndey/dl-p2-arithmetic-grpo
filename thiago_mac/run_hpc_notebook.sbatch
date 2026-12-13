@@ -31,12 +31,20 @@ export CONDA_ENV=${CONDA_ENV:-dl}
 export HF_HOME=${HF_HOME:-/scratch/$USER/hf_cache}
 export TOKENIZERS_PARALLELISM=false SKIP_PIP=1 PYTHONUNBUFFERED=1
 mkdir -p "$HF_HOME" logs
-nvidia-smi
+nvidia-smi || true
 
-# python -m ipykernel is used as the kernel, so the notebook runs in the same environment as this command.
-CMD="python -m ipykernel install --user --name p2-hpc-job >/dev/null && \
-     python -m nbconvert --to notebook --execute $NB.ipynb --output ${NB}_executed.ipynb \
-       --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=p2-hpc-job"
+# The kernel is described by a kernel.json written to a temporary folder (JUPYTER_PATH), pointing at this python.
+# `python -m ipykernel install` is not used: inside the overlay it fails copying its resource files (Permission denied).
+# --allow-errors is NOT set: the job stops at the first failing cell and the error is in the .err log.
+export NB
+read -r -d '' CMD <<'EOS' || true
+set -e
+KDIR=$(mktemp -d)
+mkdir -p "$KDIR/kernels/p2-hpc-job"
+python -c 'import json, sys; json.dump({"argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"], "display_name": "p2-hpc-job", "language": "python"}, open(sys.argv[1], "w"))' "$KDIR/kernels/p2-hpc-job/kernel.json"
+export JUPYTER_PATH="$KDIR"
+python -m nbconvert --to notebook --execute "$NB.ipynb" --output "${NB}_executed.ipynb" --ExecutePreprocessor.timeout=-1 --ExecutePreprocessor.kernel_name=p2-hpc-job
+EOS
 
 if [ "${USE_CONTAINER:-1}" = "1" ]; then
     [ -f "$OVERLAY" ] || { echo "Overlay not found: $OVERLAY (set OVERLAY=... or USE_CONTAINER=0)"; exit 1; }

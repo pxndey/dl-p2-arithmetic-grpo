@@ -32,6 +32,17 @@ PROMPTS = {
     # 'tens' plus: when subtracting a 2-digit number from the product, subtract its tens first, then its units
     # (the final subtraction with a borrow across the hundreds was the weakest step of the 'tens' model).
     'tens_sub': 'Calculate {e}. Reply with only the working lines and the final line, nothing else. Write each operation on its own line as "a op b = c". To multiply two 2-digit numbers, multiply by the tens and by the units of the second number separately, then add. To subtract a 2-digit number from that product, subtract its tens first, then its units. End with a last line FINAL: followed by the integer answer. No explanations, no LaTeX.\nExample for 47 * 36 - 15:\n47 * 30 = 1410\n47 * 6 = 282\n1410 + 282 = 1692\n1692 - 10 = 1682\n1682 - 5 = 1677\nFINAL: 1677',
+    # 'tens' plus: the final subtraction is done on the last two digits of the product (plus one hundred when they are
+    # smaller than the number subtracted) and the result is added back to the remaining hundreds, so the borrow never
+    # crosses the hundreds. 4 of the 5 test errors of the 'tens' model were that borrow (e.g. 6786 - 47 = 6749).
+    'low2': 'Calculate {e}. Reply with only the working lines and the final line, nothing else. Write each operation on its own line as "a op b = c". To multiply two 2-digit numbers, multiply by the tens and by the units of the second number separately, then add. To subtract a number from that product, subtract it from the last two digits of the product (with one more hundred if they are too small), then add the result to the remaining hundreds. End with a last line FINAL: followed by the integer answer. No explanations, no LaTeX.\nExample for 47 * 36 - 15:\n47 * 30 = 1410\n47 * 6 = 282\n1410 + 282 = 1692\n92 - 15 = 77\n1600 + 77 = 1677\nFINAL: 1677',
+    # 'tens' plus a check of the final subtraction by adding back. Training solutions include ones whose first
+    # subtraction is deliberately wrong, caught by the check and redone (make_traces.corrupted_trace).
+    'tens_chk': 'Calculate {e}. Reply with only the working lines and the final line, nothing else. Write each operation on its own line as "a op b = c". To multiply two 2-digit numbers, multiply by the tens and by the units of the second number separately, then add. After subtracting from that product, check the result by adding the subtracted number back: it must give the product again. If it does not, redo the subtraction and the check. End with a last line FINAL: followed by the integer answer. No explanations, no LaTeX.\nExample for 47 * 36 - 15:\n47 * 30 = 1410\n47 * 6 = 282\n1410 + 282 = 1692\n1692 - 15 = 1677\n1677 + 15 = 1692\nFINAL: 1677',
+    # 'tens' with every result of a 2-digit x 2-digit question written right to left first. All errors of the 'tens'
+    # models have a correct last digit and a wrong leading digit (57 * 70 = 4090, 7566 - 68 = 7508): written left to
+    # right, the leading digit must anticipate a carry or borrow that is only determined by the digits after it.
+    'tens_rev': 'Calculate {e}. Reply with only the working lines and the final line, nothing else. Write each operation on its own line as "a op b = c". To multiply two 2-digit numbers, multiply by the tens and by the units of the second number separately, then add. In such a calculation write every result twice: first its digits from right to left, then "->" and the result. End with a last line FINAL: followed by the integer answer. No explanations, no LaTeX.\nExample for 47 * 36 - 15:\n47 * 30 = 0141 -> 1410\n47 * 6 = 282 -> 282\n1410 + 282 = 2961 -> 1692\n1692 - 15 = 7761 -> 1677\nFINAL: 1677',
     # 'tens_sub' plus: the product by the tens is written as (times the tens digit) then (append a zero), so every
     # multiplication line is a 2-digit x 1-digit product or a x10 shift.
     'fine': 'Calculate {e}. Reply with only the working lines and the final line, nothing else. Write each operation on its own line as "a op b = c". To multiply two 2-digit numbers, multiply by the tens digit of the second number, then write that result times ten, then multiply by the units digit, then add. To subtract a 2-digit number from that product, subtract its tens first, then its units. End with a last line FINAL: followed by the integer answer. No explanations, no LaTeX.\nExample for 47 * 36 - 15:\n47 * 3 = 141\n47 * 30 = 1410\n47 * 6 = 282\n1410 + 282 = 1692\n1692 - 10 = 1682\n1682 - 5 = 1677\nFINAL: 1677',
@@ -51,11 +62,13 @@ def partial_reward(completions, answer, **kwargs):
         else: out.append(0.1 + 0.4 * max(0.0, 1 - abs(p - a) / max(abs(a), 1)))
     return out
 
-LINE = re.compile(r'\s*(-?\d+)\s*([-+*])\s*(-?\d+)\s*=\s*(-?\d+)\s*')
+# a op b = c, or (tens_rev) a op b = <digits of c right to left> -> c
+LINE = re.compile(r'\s*(-?\d+)\s*([-+*])\s*(-?\d+)\s*=\s*(?:(\d+)\s*->\s*)?(-?\d+)\s*')
 
 def step_score(expression, text):
     """Fraction of working lines that are arithmetically correct AND use numbers from the question (or their tens/units
-    parts) or results of earlier lines. Repeated lines are ignored (the 'fine' format repeats a line when the
+    parts) or results of earlier lines (or the low/high parts of such a result, as the 'low2' format uses: for 1836 these
+    are 36, 136, 1800 and 1700). Repeated lines are ignored (the 'fine' format repeats a line when the
     second factor has equal digits, e.g. 27 * 22). Used as a training reward only (TA-approved)."""
     lines = [l for l in text.strip().splitlines() if l.strip() and not re.match(r'(?i)\s*FINAL\s*:', l)]
     if not lines: return 0.0
@@ -65,11 +78,13 @@ def step_score(expression, text):
     for l in lines:
         m = LINE.fullmatch(l)
         if not m: continue
-        x, op, y, z = int(m[1]), m[2], int(m[3]), int(m[4])
-        if (x, op, y) in seen: repeats += 1; continue   # a repeated line is ignored: it neither earns nor costs
+        x, op, y, z = int(m[1]), m[2], int(m[3]), int(m[5])
+        if (x, op, y) in seen: repeats += 1; known.add(z); continue   # a repeated line neither earns nor costs (tens_chk redoes a line)
         if x not in known or y not in known: continue
         seen.add((x, op, y))
-        known.add(z); good += {"+": x + y, "-": x - y, "*": x * y}[op] == z
+        known.add(z)
+        if z >= 100: known |= {z % 100, z % 100 + 100, z // 100 * 100, z // 100 * 100 - 100}   # low2 operands
+        good += {"+": x + y, "-": x - y, "*": x * y}[op] == z and m[4] in (None, str(z)[::-1])
     return good / max(1, len(lines) - repeats)
 
 def step_reward(completions, answer, expression, **kwargs):
@@ -92,6 +107,13 @@ if __name__=='__main__':
     assert step_score('47 * 36 - 15', good) == 1.0
     assert step_score('47 * 36 - 15', '47 * 36 = 1700\n1700 - 15 = 1685\nFINAL: 1685') == 0.5
     assert step_score('47 * 36 - 15', '47 * 3 = 141\n47 * 30 = 1410\n47 * 6 = 282\n1410 + 282 = 1692\n1692 - 10 = 1682\n1682 - 5 = 1677\nFINAL: 1677') == 1.0
+    assert step_score('47 * 36 - 15', '47 * 30 = 1410\n47 * 6 = 282\n1410 + 282 = 1692\n92 - 15 = 77\n1600 + 77 = 1677\nFINAL: 1677') == 1.0   # low2, no extra hundred
+    assert step_score('36 * 51 - 66', '36 * 50 = 1800\n36 * 1 = 36\n1800 + 36 = 1836\n136 - 66 = 70\n1700 + 70 = 1770\nFINAL: 1770') == 1.0   # low2, one more hundred
+    assert step_score('36 * 51 - 66', '36 * 50 = 1800\n36 * 1 = 36\n1800 + 36 = 1836\n136 - 66 = 60\n1700 + 60 = 1760\nFINAL: 1760') == 4 / 5
+    assert step_score('47 * 36 - 15', '47 * 30 = 1410\n47 * 6 = 282\n1410 + 282 = 1692\n1692 - 15 = 1677\n1677 + 15 = 1692\nFINAL: 1677') == 1.0   # tens_chk
+    assert step_score('47 * 36 - 15', '47 * 30 = 1410\n47 * 6 = 282\n1410 + 282 = 1692\n1692 - 15 = 1687\n1687 + 15 = 1702\n1692 - 15 = 1677\n1677 + 15 = 1692\nFINAL: 1677') == 5 / 6   # caught and redone
+    assert step_score('47 * 36 - 15', '47 * 30 = 0141 -> 1410\n47 * 6 = 282 -> 282\n1410 + 282 = 2961 -> 1692\n1692 - 15 = 7761 -> 1677\nFINAL: 1677') == 1.0   # tens_rev
+    assert step_score('47 * 36 - 15', '47 * 30 = 0141 -> 1410\n47 * 6 = 282 -> 282\n1410 + 282 = 2691 -> 1692\n1692 - 15 = 7761 -> 1677\nFINAL: 1677') == 3 / 4   # digits not reversed
     assert step_score('47 * 36 - 15', '2 + 2 = 4\n47 * 6 = 282\n47 * 6 = 282\nFINAL: 5') == 1 / 2  # an unrelated line counts as wrong; a repeated line is ignored
     assert step_reward([good, 'FINAL: 1677', '47 * 36 = 1700\n1700 - 15 = 1685\nFINAL: 1685', 'x'], [1677] * 4, ['47 * 36 - 15'] * 4) == [1.0, 0.8, 0.30000000000000004, 0.0]
     print('Parser and reward tests passed.')

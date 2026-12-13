@@ -141,9 +141,18 @@ aimed at the remaining carry/borrow slips, selecting on validation + held-out (1
 - **Finer traces** (`make_traces.py --format`, with a prompt of the same name):
   - `tens_sub`: the final subtraction is done tens first, then units.
   - `fine`: also writes the product by the tens digit before the product by the tens.
+  - `low2` (added 2026-12-13): `tens` with the final subtraction done on the last two digits of the product, e.g. `6786 - 47` becomes `86 - 47 = 39`, `6700 + 39 = 6739`, and `1836 - 66` becomes `136 - 66 = 70`, `1700 + 70 = 1770`. The borrow never crosses the hundreds. It targets the test errors of the `tens_e5x3` model: 4 of its 5 wrong lines were that subtraction. **Result: worse.** `low2_e5x3` in `hpc_quick.ipynb` scored 295/300 on validation (45/50 on the 2x2 form) for both SFT only and SFT + GRPO, against 298/300 (48/50) for `tens_e5x3` with the same settings. Not submitted.
 - **More SFT on the hard form**: `sft.py train --epochs 5 --repeat 3` repeats the 2x2 examples.
 - **Larger LoRA**: `sft.py train` can now start from a fresh LoRA (`--rank`, `--targets`); r=14 on q,v and r=7 on q,k,v,o are both 946,176 parameters.
 - **GRPO on top with `--beta 0`**: for a LoRA model TRL measures the KL against the base model with the adapter off, so the old hardcoded `beta=0.02` pulled the SFT policy back. `mine.py` selects the training questions the adapter still gets wrong when sampling, and `--batch`/`--accum` give 4 prompts per optimizer step instead of 1.
+
+**Seeds and dropout (`hpc_seeds.ipynb`, run 2026-12-13): no gain.** Seeds 1, 2, 3 and dropout 0.05 all scored 297-298/300 on validation with the same two wrong lines (`57 * 70 = 4090`, `7566 - 68 = 7508`); GRPO on top changed 0 of 600 test answers. Since no format change beat `tens`, this notebook keeps `tens_e5x3` fixed and trains it with several seeds, with and without LoRA dropout (`sft.py train --dropout`, 0 in all earlier runs). It scores each on validation, writes a submission for each, and runs GRPO on the best one. Run it with `NOTEBOOK=hpc_seeds sbatch ... run_hpc_notebook.sbatch` or in Jupyter.
+
+**Four trials (`run_trials.py`, submitted with `run_hpc_trials.sbatch`; run 2026-12-13).** Hard form right, of 150 (validation + held-out): `chk_e5x2` 142, `hold_grpo` 141 before and after GRPO, `tens_qvd4` 140, baseline `tens_e5x3` 139, `rev_e5x3` 6 (the right-to-left format broke the hard form). `chk_e5x2` retrained on all of `train.csv` scored **0.99444 on the Kaggle public leaderboard** (previous best 0.988). It trains on solutions with a deliberate wrong line that is corrected, which goes beyond the TA approval of 2026-12-06: confirm with the TA. Seeds and dropout changed nothing (every variant makes the same errors). Each trial trains on `train_split.csv` and is scored on validation + held-out; the best is retrained on all of `train.csv`.
+- `tens_qvd4`: LoRA on q, v and the MLP `down_proj` at r=4 (823,296 parameters; `--targets qvd`).
+- `chk_e5x2`: format `tens_chk`, the subtraction is checked by adding back and redone if the check fails. Training adds solutions with a deliberate wrong line that is caught and corrected; that line is left out of the loss (`mask_lines`).
+- `rev_e5x3`: format `tens_rev`, every result of a 2x2 question is written right to left first (`1692 - 15 = 7761 -> 1677`).
+- `hold_grpo`: SFT without half of the hard-form questions, then GRPO on that half.
 
 `--precision fp32` (train, predict, mine) reproduces the Mac's FP32 on a GPU. `step_score` now ignores repeated lines instead of counting them as wrong.
 
