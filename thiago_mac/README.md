@@ -154,6 +154,8 @@ aimed at the remaining carry/borrow slips, selecting on validation + held-out (1
 - `rev_e5x3`: format `tens_rev`, every result of a 2x2 question is written right to left first (`1692 - 15 = 7761 -> 1677`).
 - `hold_grpo`: SFT without half of the hard-form questions, then GRPO on that half.
 
+**Round 2 (run 2026-12-13).** Result: hard form on validation + held-out (150): `chk2_e5x2` 144, `chk2a_e5x2` 143, `chk_e5x2` 142. `chk2_e5x2` retrained on all of `train.csv` plus GRPO scored **1.0 on the public leaderboard** (about 30% of the test questions). On the split-trained model the check caught 5 of 5 wrong subtractions but the redo fixed only 1. What was tried: on the test questions the `chk_e5x2` model's check caught 4 of 4 wrong subtractions and its redo fixed 3. Two follow-ups, compared against `chk_e5x2`: `chk2_e5x2` (format `tens_chk2`: the redo subtracts in two steps, tens then units) and `chk2a_e5x2` (format `tens_chk2a`: also checks the addition in `a + b * c`). The best one is retrained on all of `train.csv` and GRPO is run on top (`submission_grpo.csv`). Longest training solution: about 122 tokens of the 128 allowed.
+
 `--precision fp32` (train, predict, mine) reproduces the Mac's FP32 on a GPU. `step_score` now ignores repeated lines instead of counting them as wrong.
 
 ## Bugs worth knowing about (they may affect other branches)

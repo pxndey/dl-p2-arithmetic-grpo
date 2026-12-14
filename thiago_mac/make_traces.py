@@ -8,7 +8,9 @@ tens digit before the product by the tens. --format low2 is 'tens' with the fina
 digits of the product, so no borrow crosses the hundreds. --format tens_chk is 'tens' plus a check line that adds the
 subtracted number back; for every 2-digit x 2-digit question it also writes a second solution whose first subtraction is
 deliberately wrong, is caught by the check and is redone (that wrong line is listed in 'mask_lines' and sft.py leaves
-it out of the loss). --format tens_rev is 'tens' with every result of a 2-digit x 2-digit question written twice,
+it out of the loss). tens_chk2 is tens_chk whose redo subtracts in two steps (tens, then units), so the second attempt
+is not a repeat of the first; tens_chk2a also checks the addition of 'a + b * c' by subtracting.
+--format tens_rev is 'tens' with every result of a 2-digit x 2-digit question written twice,
 digits right to left and then normally. Use the prompt with the same name as the format.
 Usage: python make_traces.py --data train.csv --format tens --output runs/traces/train.jsonl
 """
@@ -17,7 +19,8 @@ from pathlib import Path
 from reward import parse_answer
 
 
-FORMATS = ('tens', 'tens_sub', 'fine', 'low2', 'tens_chk', 'tens_rev')   # each has a prompt of the same name in reward.PROMPTS
+FORMATS = ('tens', 'tens_sub', 'fine', 'low2', 'tens_chk', 'tens_rev', 'tens_chk2', 'tens_chk2a')   # each has a prompt of the same name in reward.PROMPTS
+CHK = ('tens_chk', 'tens_chk2', 'tens_chk2a')   # formats with a check line; they also get corrected solutions (corrupted_trace)
 
 
 def mul_lines(a, b, fmt='tens'):
@@ -57,18 +60,28 @@ def reversed_first(line):
     return f'{lhs} = {res[::-1]} -> {res}'
 
 
-def corrupted_trace(e, key):
-    """For 'a * b - c' with two 2-digit factors: a tens_chk solution whose first subtraction is off by 10 or 100 (the
-    errors the model makes), followed by the check that exposes it, the corrected subtraction and its check.
-    Returns (text, index of the wrong line) or None for other questions. The wrong line is for context only."""
-    m = re.fullmatch(r'(\d+) \* (\d+) - (\d+)', e)
-    if not m: return None
-    a, b, c = map(int, m.groups())
-    if a < 10 or b < 10: return None
-    lines, p = mul_lines(a, b, 'tens_chk'); r = p - c
-    d = random.Random(key).choice([d for d in (10, -10, 100, -100) if r + d > 0])
-    wrong = len(lines)
-    lines += [f'{p} - {c} = {r + d}', f'{r + d} + {c} = {p + d}', f'{p} - {c} = {r}', f'{r} + {c} = {p}']
+def corrupted_trace(e, key, fmt='tens_chk'):
+    """A solution whose checked step is first written wrong (off by 10 or 100, the errors the model makes), followed by
+    the check that exposes it, the corrected step and its check. Returns (text, index of the wrong line), or None when
+    the format has no check for this question. The wrong line is context only: sft.py leaves it out of the loss.
+    'a * b - c' with two 2-digit factors (all CHK formats): the redo repeats the subtraction (tens_chk) or does it in
+    two steps, tens then units (tens_chk2, tens_chk2a). 'a + b * c' (tens_chk2a): the addition is redone."""
+    rng = random.Random(key)
+    if m := re.fullmatch(r'(\d+) \* (\d+) - (\d+)', e):
+        a, b, c = map(int, m.groups())
+        if a < 10 or b < 10: return None
+        lines, p = mul_lines(a, b, fmt); r = p - c
+        d = rng.choice([d for d in (10, -10, 100, -100) if r + d > 0])
+        redo = [f'{p} - {c} = {r}'] if fmt == 'tens_chk' else sub_lines(p, c, 'tens')[0]
+        wrong = len(lines)
+        lines += [f'{p} - {c} = {r + d}', f'{r + d} + {c} = {p + d}'] + redo + [f'{r} + {c} = {p}']
+    elif fmt == 'tens_chk2a' and (m := re.fullmatch(r'(\d+) \+ (\d+) \* (\d+)', e)):
+        a, b, c = map(int, m.groups()); lines, p = mul_lines(b, c, fmt); r = a + p
+        d = rng.choice([d for d in (10, -10) if a + d > 0])
+        wrong = len(lines)
+        lines += [f'{a} + {p} = {r + d}', f'{r + d} - {p} = {a + d}', f'{a} + {p} = {r}', f'{r} - {p} = {a}']
+    else:
+        return None
     return '\n'.join(lines + [f'FINAL: {r}']), wrong
 
 
@@ -81,13 +94,14 @@ def trace(e, fmt='tens'):
         a, b, c = map(int, m.groups()); lines, p = mul_lines(a, b, fmt)
         # the subtraction is split only after a split (2-digit x 2-digit) product, as the prompt says
         two = a >= 10 and b >= 10
-        mode = None if fmt in ('tens', 'tens_chk', 'tens_rev') or not two else 'low2' if fmt == 'low2' else 'tens'
+        mode = None if fmt in ('tens', 'tens_rev') + CHK or not two else 'low2' if fmt == 'low2' else 'tens'
         more, r = sub_lines(p, c, mode); lines += more
-        if fmt == 'tens_chk' and two: lines.append(f'{r} + {c} = {p}')      # check: adding c back must give the product
+        if fmt in CHK and two: lines.append(f'{r} + {c} = {p}')             # check: adding c back must give the product
         if fmt == 'tens_rev' and two: lines = [reversed_first(l) for l in lines]
     elif m := re.fullmatch(r'(\d+) \+ (\d+) \* (\d+)', e):            # a + b * c
         a, b, c = map(int, m.groups()); lines, p = mul_lines(b, c, fmt)
         lines.append(f'{a} + {p} = {a + p}'); r = a + p
+        if fmt == 'tens_chk2a': lines.append(f'{r} - {p} = {a}')            # check: subtracting the product must give a
     elif m := re.fullmatch(r'(\d+) ([-+*]) (\d+)', e):                # a op b
         a, op, b = m.groups(); a, b = int(a), int(b)
         if op == '*': lines, r = mul_lines(a, b, fmt)
@@ -109,7 +123,7 @@ if __name__ == '__main__':
         t = trace(r['expression'], a.format)
         assert parse_answer(t) == int(r['answer']), (r, t)   # every trace must end in the provided label
         out.append({'id': r['id'], 'expression': r['expression'], 'completion': t})
-        if a.format == 'tens_chk' and (bad := corrupted_trace(r['expression'], r['id'])):
+        if a.format in CHK and (bad := corrupted_trace(r['expression'], r['id'], a.format)):   # corrected solution
             assert parse_answer(bad[0]) == int(r['answer']), (r, bad)
             out.append({'id': r['id'], 'expression': r['expression'], 'completion': bad[0], 'mask_lines': [bad[1]]})
     a.output.parent.mkdir(parents=True, exist_ok=True)

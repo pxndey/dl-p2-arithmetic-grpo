@@ -1,21 +1,26 @@
-"""Four trials against the remaining 2-digit x 2-digit errors, run as one job (see run_hpc_trials.sbatch).
+"""Trials against the remaining 2-digit x 2-digit errors, run as one job (see run_hpc_trials.sbatch).
 
-Seeds, dropout, more epochs, a larger attention LoRA and three finer formats all ended at or below tens_e5x3
-(298/300 validation). Its errors are the same in every seed, and every wrong line has a correct last digit and a wrong
-leading digit (57 * 70 = 4090, 7566 - 68 = 7508). Trials:
+Round 1 (2026-12-13), hard form right of 150 on validation + held-out: chk_e5x2 142, hold_grpo 141, tens_qvd4 140,
+tens_e5x3 (previous best) 139, rev_e5x3 6. chk_e5x2 retrained on all of train.csv scored 0.99444 on Kaggle (598/600).
+On the test questions its check caught 4 of 4 wrong subtractions and the redo fixed 3; the fourth was redone wrongly
+(2950 - 51 = 2909, then 2999), and the other error was an unchecked addition (24 + 27 = 41).
 
-  tens_qvd4   LoRA on q_proj, v_proj and the MLP down_proj at r=4 (every earlier run adapted attention only)
-  chk_e5x2    format tens_chk: the subtraction is checked by adding back and redone if the check fails; training
-              includes solutions with a deliberate wrong line (left out of the loss) that is caught and corrected
-  rev_e5x3    format tens_rev: every result of a 2x2 question is written right to left first, then normally
-  hold_grpo   SFT sees only half of the hard-form questions; GRPO trains on the other half
+Round 2 (default trials):
+  chk_e5x2    reference: format tens_chk, the subtraction is checked by adding back and redone if the check fails
+  chk2_e5x2   format tens_chk2: the redo is done in two steps (tens, then units), not by repeating the same line
+  chk2a_e5x2  format tens_chk2a: tens_chk2 plus a check of the addition in 'a + b * c'
+Round 2 result: chk2_e5x2 144, chk2a_e5x2 143, chk_e5x2 142. chk2_e5x2 + GRPO scored 1.0 on the public leaderboard
+(598/600 on all test questions). Its two errors: a redo that restarted from the check result instead of the product
+after an unusual wrong answer, and an unchecked product by the tens (29 * 70 = 1930).
+
+Earlier trials can still be named with --trials.
 
 Protocol: every trial trains on train_split.csv (1600 questions) and is scored on validation + held-out (150 hard-form
-questions; tens_e5x3 scored 139/150, reused from runs/hpc if present). The best trial is retrained on all of train.csv
-and its submission is written to runs/hpc/trials_final/<trial>/submission.csv. Only training questions are trained on.
-Finished steps are skipped, so the script can be run again after a timeout.
+questions). The best trial is retrained on all of train.csv, then GRPO is run on top of it (beta=0, mined questions),
+as the rules require a GRPO stage. Submissions: runs/hpc/trials_final/<trial>/submission.csv (SFT only) and
+submission_grpo.csv (SFT + GRPO). Only training questions are trained on. Finished steps are skipped.
 
-Usage (from thiago_mac/, on a GPU):  python run_trials.py [--trials a,b] [--best NAME] [--no-final]
+Usage (from thiago_mac/, on a GPU):  python run_trials.py [--trials a,b] [--best NAME] [--no-final] [--no-grpo]
 """
 import argparse, csv, json, random, re, subprocess, sys, time
 from pathlib import Path
@@ -27,9 +32,10 @@ PRECISION = 'fp32'
 SEED = 42
 FORM = r'\d\d \* \d\d [-+] \d+'      # the 2-digit x 2-digit form
 HARD = 'HARD a*b±c (2x2)'
-MAX_PROMPT = 320                      # TRL truncates prompts from the LEFT (GRPO only)
+MAX_PROMPT = 448                      # TRL truncates prompts from the LEFT (GRPO only); the tens_chk2a prompt is the longest
 SFT_LR = 1e-4
-GRPO = dict(lr=5e-5, temp=1.0, steps=300, num_gen=8, beta=0.0)   # for hold_grpo: lower temperature, higher lr than the GRPO-on-top runs
+GRPO = dict(lr=5e-5, temp=1.0, steps=300, num_gen=8, beta=0.0)       # for hold_grpo: GRPO on questions SFT has not seen
+GRPO_TOP = dict(lr=2e-5, temp=1.2, steps=300, num_gen=8, beta=0.0)   # GRPO on top of the final SFT model, on mined questions
 
 # 'hold' = fraction of the hard-form questions kept away from SFT and given to GRPO.
 TRIALS = {
@@ -38,7 +44,10 @@ TRIALS = {
     'chk_e5x2':  dict(fmt='tens_chk', epochs=5, repeat=2, rank=8, targets='qv'),     # each hard question: 2 clean + 2 corrected solutions per epoch
     'rev_e5x3':  dict(fmt='tens_rev', epochs=5, repeat=3, rank=8, targets='qv'),
     'hold_grpo': dict(fmt='tens',     epochs=5, repeat=3, rank=8, targets='qv', hold=0.5),
+    'chk2_e5x2':  dict(fmt='tens_chk2',  epochs=5, repeat=2, rank=8, targets='qv'),
+    'chk2a_e5x2': dict(fmt='tens_chk2a', epochs=5, repeat=2, rank=8, targets='qv'),
 }
+DEFAULT = 'chk_e5x2,chk2_e5x2,chk2a_e5x2'   # the first one is the reference
 
 
 def say(*a): print(*a, flush=True)
@@ -112,12 +121,21 @@ def hold_split(data, frac):
     return part, unseen
 
 
-def grpo(out, init, data_csv, fmt):
+def mine(adapter, out, temp):
+    """Hard-form training questions the adapter gets wrong at least once in 16 samples (plus 40 it always gets right)."""
+    out = Path(out)
+    if not out.exists():
+        sh([PY, 'mine.py', '--adapter', adapter, '--data', 'train.csv', '--expr-regex', FORM, '--samples', 16, '--temp', temp,
+            '--batch', 16, '--seed', SEED, '--precision', PRECISION, '--output', out], out.with_suffix('.log'))
+    return out
+
+
+def grpo(out, init, data_csv, fmt, g=GRPO):
     out = Path(out)
     if not (out / 'stats.json').exists():
-        sh([PY, 'baseline.py', 'train', '--data', data_csv, '--init-adapter', init, '--prompt', fmt, '--reward', 'step', '--beta', GRPO['beta'],
-            '--lr', GRPO['lr'], '--temp', GRPO['temp'], '--difficulties', 'hard', '--expr-regex', FORM, '--num-gen', GRPO['num_gen'], '--batch', 8, '--accum', 4,
-            '--max-prompt-len', MAX_PROMPT, '--steps', GRPO['steps'], '--seed', SEED, '--precision', PRECISION, '--output', out], out.parent / f'{out.name}.train.log')
+        sh([PY, 'baseline.py', 'train', '--data', data_csv, '--init-adapter', init, '--prompt', fmt, '--reward', 'step', '--beta', g['beta'],
+            '--lr', g['lr'], '--temp', g['temp'], '--difficulties', 'hard', '--expr-regex', FORM, '--num-gen', g['num_gen'], '--batch', 8, '--accum', 4,
+            '--max-prompt-len', MAX_PROMPT, '--steps', g['steps'], '--seed', SEED, '--precision', PRECISION, '--output', out], out.parent / f'{out.name}.train.log')
     return out / 'adapter'
 
 
@@ -168,9 +186,10 @@ def failures(name, sets, where):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--trials', default=','.join(TRIALS), help='comma-separated trial names (default: all)')
+    ap.add_argument('--trials', default=DEFAULT, help=f'comma-separated trial names (default: {DEFAULT}); all: ' + ','.join(TRIALS))
     ap.add_argument('--best', default=None, help='trial to retrain on all of train.csv (default: the best on validation + held-out)')
     ap.add_argument('--no-final', dest='final', action='store_false', help='stop after the comparison')
+    ap.add_argument('--no-grpo', dest='grpo', action='store_false', help='skip GRPO on top of the final model')
     a = ap.parse_args()
     trials = {n: TRIALS[n] for n in a.trials.split(',')}
     for f in ('train.csv', 'validation.csv', 'test.csv', 'baseline.py', 'sft.py'): assert Path(f).exists(), f'{f} not found: run from the thiago_mac/ folder'
@@ -189,26 +208,32 @@ def main():
         (RUNS / 'trials' / 'summary.json').write_text(json.dumps(results, indent=2))
     say('\nOne question is 0.67 points on the 150 hard-form questions; differences of 1-2 questions are noise.')
 
-    # 2. Retrain the best trial on all of train.csv and write its submission.
+    # 2. Retrain the best trial on all of train.csv, write its submission, then GRPO on top.
     best = a.best or next(n for n in ranked(results) if n in trials)
-    c = TRIALS[best]; base = results.get('tens_e5x3')
+    c = TRIALS[best]; ref = next(iter(trials)); base = results.get(ref)
     say(f"\nBest trial: {best}  hard form {results[best]['2x2 correct']}/{results[best]['2x2 total']}  all {results[best]['all correct']}/{results[best]['all']}"
-        + (f"   | baseline tens_e5x3: {base['2x2 correct']}/{base['2x2 total']}, {base['all correct']}/{base['all']}" if base else ''))
+        + (f"   | reference {ref}: {base['2x2 correct']}/{base['2x2 total']}, {base['all correct']}/{base['all']}" if base and ref != best else ''))
     failures(best, ('validation', 'heldout'), RUNS / 'eval')
-    if best == 'tens_e5x3': say('\nThe baseline is still the best: keep the current submission.')
-    elif not a.final: say('\n--no-final: not retraining.')
+    if not a.final: say('\n--no-final: not retraining.')
     else:
         final = RUNS / 'trials_final' / best
         res = run_trial(best, c, 'train', final, eval_dir=final, sets=('validation',))
-        show({k: v[1] for k, v in res.items()}, f'{best} retrained on all of train.csv (validation only)')
-        say('Reference on validation: tens_e5x3 trained on all of train.csv scored 298/300 (48/50 on the hard form).')
+        rows = {f'{k}, SFT on all of train.csv': v[1] for k, v in res.items()}
+        subs = {'SFT only': predict(res[best][0], 'test.csv', final / 'submission.csv', c['fmt'])}
+        if a.grpo and 'hold' not in c:      # the rules require a GRPO stage; hold_grpo already has one
+            mined = mine(res[best][0], final / 'mined_train.csv', GRPO_TOP['temp'])
+            g_adapter = grpo(final / 'grpo_top', res[best][0], mined, c['fmt'], GRPO_TOP)
+            rows[f'{best}, SFT + GRPO'] = score(f'{best}_grpo', g_adapter, c['fmt'], ('validation',), final)
+            subs['SFT + GRPO'] = predict(g_adapter, 'test.csv', final / 'submission_grpo.csv', c['fmt'])
+        show(rows, f'{best}: final models (validation only)')
+        say('Earlier models: tens_e5x3 298/300 on validation; chk_e5x2 scored 0.99444 and chk2_e5x2 + GRPO 1.0 on the public leaderboard.')
         failures(best, ('validation',), final)
-        sub = predict(res[best][0], 'test.csv', final / 'submission.csv', c['fmt'])
-        new = list(csv.DictReader(open(sub)))
-        cur = next((p for p in (RUNS / 'quick/tens_e5x3/submission_SFT_only.csv', Path('submission.csv')) if p.exists()), None)
-        old = list(csv.DictReader(open(cur))) if cur else []
-        say(f'\nSubmission: {sub} | {len(new)} rows | invalid answers: {sum(r["answer"] == "-999999" for r in new)}'
-            + (f' | answers that differ from {cur}: {sum(x["answer"] != y["answer"] for x, y in zip(new, old))}' if old else ''))
+        first = None
+        for label, sub in subs.items():
+            new = [r['answer'] for r in csv.DictReader(open(sub))]
+            say(f'\nSubmission ({label}): {sub} | {len(new)} rows | invalid answers: {new.count("-999999")}'
+                + (f' | answers that differ from the SFT-only file: {sum(x != y for x, y in zip(new, first))}' if first else ''))
+            first = first or new
     say(f'\nDone in {(time.time() - t0) / 60:.0f} min.')
 
 
