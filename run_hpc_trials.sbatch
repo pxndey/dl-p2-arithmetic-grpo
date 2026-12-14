@@ -16,7 +16,7 @@
 # or resubmitted job continues where the last one stopped.
 #
 # Submit (from anywhere):
-#     sbatch /scratch/YOUR_NETID/deep_learning/dl-p2-arithmetic-grpo/thiago_mac/run_hpc_trials.sbatch
+#     sbatch /scratch/YOUR_NETID/deep_learning/dl-p2-arithmetic-grpo/run_hpc_trials.sbatch
 # Options for run_trials.py go in ARGS, e.g.:   ARGS="--trials tens_e5x3,rev_e5x3" sbatch .../run_hpc_trials.sbatch
 # Follow the progress:   tail -f /scratch/YOUR_NETID/deep_learning/slurm_logs/p2_trials_<jobid>.out
 #
@@ -24,7 +24,7 @@
 # if yours differ, e.g.  OVERLAY=/scratch/$USER/x.ext3 CONDA_ENV=base sbatch ...   USE_CONTAINER=0 uses the active python.
 
 set -euo pipefail
-WORKDIR=${WORKDIR:-/scratch/YOUR_NETID/deep_learning/dl-p2-arithmetic-grpo/thiago_mac}
+WORKDIR=${WORKDIR:-/scratch/YOUR_NETID/deep_learning/dl-p2-arithmetic-grpo}
 cd "$WORKDIR"
 [ -f run_trials.py ] || { echo "run_trials.py not found in $WORKDIR"; exit 1; }
 

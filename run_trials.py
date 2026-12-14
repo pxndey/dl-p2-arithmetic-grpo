@@ -20,7 +20,7 @@ questions). The best trial is retrained on all of train.csv, then GRPO is run on
 as the rules require a GRPO stage. Submissions: runs/hpc/trials_final/<trial>/submission.csv (SFT only) and
 submission_grpo.csv (SFT + GRPO). Only training questions are trained on. Finished steps are skipped.
 
-Usage (from thiago_mac/, on a GPU):  python run_trials.py [--trials a,b] [--best NAME] [--no-final] [--no-grpo]
+Usage (from the repo root, on a GPU):  python run_trials.py [--trials a,b] [--best NAME] [--no-final] [--no-grpo]
 """
 import argparse, csv, json, random, re, subprocess, sys, time
 from pathlib import Path
@@ -192,7 +192,7 @@ def main():
     ap.add_argument('--no-grpo', dest='grpo', action='store_false', help='skip GRPO on top of the final model')
     a = ap.parse_args()
     trials = {n: TRIALS[n] for n in a.trials.split(',')}
-    for f in ('train.csv', 'validation.csv', 'test.csv', 'baseline.py', 'sft.py'): assert Path(f).exists(), f'{f} not found: run from the thiago_mac/ folder'
+    for f in ('train.csv', 'validation.csv', 'test.csv', 'baseline.py', 'sft.py'): assert Path(f).exists(), f'{f} not found: run from the repo root, with the course CSV files copied there'
     (RUNS / 'trials').mkdir(parents=True, exist_ok=True); t0 = time.time()
     if not Path('heldout.csv').exists(): sh([PY, 'make_split.py'], RUNS / 'make_split.log')
     sh([PY, 'reward.py'], RUNS / 'trials' / 'reward_selftest.log')
