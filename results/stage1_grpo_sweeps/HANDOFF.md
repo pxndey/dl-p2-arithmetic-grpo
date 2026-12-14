@@ -1,3 +1,5 @@
+> **Historical record** of the first pipeline; paths refer to the repository layout at commit `e21e71b`.
+
 # HANDOFF — Deep Learning Project 2
 
 _Last updated: 2026-12-05 13:49 EST_

@@ -1,3 +1,5 @@
+> **Historical record.** This is the original README of the second pipeline (Thiago's Mac runs) and the first HPC notes. File and folder names in it refer to the repository layout at commit `e21e71b`; the scripts it mentions that are no longer in the repo can be found there. The current layout is described in the [root README](../../README.md).
+
 # Thiago's branch: step-prompt GRPO and trace SFT, run locally on a Mac (99.0% validation, Kaggle 0.988)
 
 Everything here was trained on an Apple M3 Pro (MPS, FP32), using `Qwen/Qwen2.5-0.5B-Instruct` with LoRA r=8 on `q_proj` and `v_proj` (540,672 trainable parameters).
