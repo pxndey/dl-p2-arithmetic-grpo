@@ -1,0 +1,20 @@
+{
+  "mode": "train",
+  "adapter": null,
+  "samples": "runs/hpc/traces/train_split.tens_sub.jsonl",
+  "rank": 7,
+  "targets": "attn",
+  "repeat": 3,
+  "repeat_regex": "\\d\\d \\* \\d\\d [-+] \\d+",
+  "output": "runs/hpc/sft/tens_sub_e5x3_attn7",
+  "prompt": "tens_sub",
+  "epochs": 5,
+  "attn": "sdpa",
+  "clean": true,
+  "skip_grad_above": 100.0,
+  "batch": 8,
+  "lr": 0.0001,
+  "max_steps": 0,
+  "seed": 42,
+  "device": "cuda"
+}

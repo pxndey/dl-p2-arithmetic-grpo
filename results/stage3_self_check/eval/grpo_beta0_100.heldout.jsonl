@@ -1,0 +1,200 @@
+{"id": "train_0000", "completion": "33 * 50 = 1650\n1650 - 83 = 1567\nFINAL: 1567", "prediction": 1567}
+{"id": "train_0041", "completion": "96 - 80 = 16\nFINAL: 16", "prediction": 16}
+{"id": "train_0048", "completion": "2 * 5 = 10\n43 + 10 = 53\nFINAL: 53", "prediction": 53}
+{"id": "train_0055", "completion": "26 * 80 = 2080\n26 * 6 = 156\n2080 + 156 = 2236\n2236 - 32 = 2104\nFINAL: 2104", "prediction": 2104}
+{"id": "train_0062", "completion": "91 - 74 = 17\n17 * 2 = 34\nFINAL: 34", "prediction": 34}
+{"id": "train_0073", "completion": "34 - 24 = 10\nFINAL: 10", "prediction": 10}
+{"id": "train_0084", "completion": "24 * 60 = 1440\n1440 - 91 = 1349\nFINAL: 1349", "prediction": 1349}
+{"id": "train_0086", "completion": "44 * 60 = 2640\n44 * 6 = 264\n2640 + 264 = 2904\n2904 - 77 = 2827\nFINAL: 2827", "prediction": 2827}
+{"id": "train_0115", "completion": "70 - 45 = 25\n25 * 9 = 225\nFINAL: 225", "prediction": 225}
+{"id": "train_0127", "completion": "29 * 4 = 116\nFINAL: 116", "prediction": 116}
+{"id": "train_0128", "completion": "5 * 8 = 40\n75 + 40 = 115\nFINAL: 115", "prediction": 115}
+{"id": "train_0138", "completion": "98 - 34 = 64\nFINAL: 64", "prediction": 64}
+{"id": "train_0147", "completion": "85 * 80 = 6800\n85 * 5 = 425\n6800 + 425 = 7225\n7225 - 63 = 7162\nFINAL: 7162", "prediction": 7162}
+{"id": "train_0169", "completion": "69 * 3 = 207\nFINAL: 207", "prediction": 207}
+{"id": "train_0171", "completion": "67 - 67 = 0\nFINAL: 0", "prediction": 0}
+{"id": "train_0176", "completion": "31 * 60 = 1860\n1860 - 33 = 1827\nFINAL: 1827", "prediction": 1827}
+{"id": "train_0178", "completion": "22 * 6 = 132\nFINAL: 132", "prediction": 132}
+{"id": "train_0179", "completion": "16 * 60 = 960\n16 * 4 = 64\n960 + 64 = 1024\n1024 - 38 = 986\nFINAL: 986", "prediction": 986}
+{"id": "train_0181", "completion": "36 * 50 = 1800\n36 * 3 = 108\n1800 + 108 = 1908\n1908 - 69 = 1849\nFINAL: 1849", "prediction": 1849}
+{"id": "train_0193", "completion": "23 + 26 = 49\nFINAL: 49", "prediction": 49}
+{"id": "train_0205", "completion": "15 * 40 = 600\n15 * 3 = 45\n600 + 45 = 645\n645 - 20 = 625\nFINAL: 625", "prediction": 625}
+{"id": "train_0206", "completion": "15 + 90 = 105\nFINAL: 105", "prediction": 105}
+{"id": "train_0209", "completion": "85 - 77 = 8\nFINAL: 8", "prediction": 8}
+{"id": "train_0218", "completion": "37 - 12 = 25\n25 * 5 = 125\nFINAL: 125", "prediction": 125}
+{"id": "train_0224", "completion": "68 * 70 = 4760\n68 * 8 = 544\n4760 + 544 = 5304\n5304 - 82 = 5222\nFINAL: 5222", "prediction": 5222}
+{"id": "train_0227", "completion": "29 * 40 = 1160\n29 * 8 = 232\n1160 + 232 = 1392\n1392 - 53 = 1339\nFINAL: 1339", "prediction": 1339}
+{"id": "train_0230", "completion": "82 - 73 = 9\n9 * 9 = 81\nFINAL: 81", "prediction": 81}
+{"id": "train_0232", "completion": "63 * 70 = 4410\n63 * 1 = 63\n4410 + 63 = 4473\n4473 - 56 = 4417\nFINAL: 4417", "prediction": 4417}
+{"id": "train_0238", "completion": "27 * 40 = 1080\n27 * 1 = 27\n1080 + 27 = 1107\n1107 - 98 = 1019\nFINAL: 1019", "prediction": 1019}
+{"id": "train_0239", "completion": "16 * 30 = 480\n16 * 9 = 144\n480 + 144 = 624\n624 - 31 = 593\nFINAL: 593", "prediction": 593}
+{"id": "train_0241", "completion": "25 * 60 = 1500\n25 * 6 = 150\n1500 + 150 = 1650\n1650 - 87 = 1563\nFINAL: 1563", "prediction": 1563}
+{"id": "train_0244", "completion": "64 - 63 = 1\n1 * 6 = 6\nFINAL: 6", "prediction": 6}
+{"id": "train_0250", "completion": "8 * 9 = 72\n38 + 72 = 110\nFINAL: 110", "prediction": 110}
+{"id": "train_0272", "completion": "81 - 20 = 61\nFINAL: 61", "prediction": 61}
+{"id": "train_0302", "completion": "45 * 60 = 2700\n45 * 5 = 225\n2700 + 225 = 2925\n2925 - 57 = 2868\nFINAL: 2868", "prediction": 2868}
+{"id": "train_0303", "completion": "26 * 7 = 182\nFINAL: 182", "prediction": 182}
+{"id": "train_0308", "completion": "69 - 63 = 6\nFINAL: 6", "prediction": 6}
+{"id": "train_0313", "completion": "58 * 80 = 4640\n58 * 9 = 522\n4640 + 522 = 5162\n5162 - 53 = 5109\nFINAL: 5109", "prediction": 5109}
+{"id": "train_0319", "completion": "36 * 50 = 1800\n1800 - 41 = 1759\nFINAL: 1759", "prediction": 1759}
+{"id": "train_0324", "completion": "13 * 80 = 1040\n1040 - 75 = 965\nFINAL: 965", "prediction": 965}
+{"id": "train_0327", "completion": "98 - 55 = 43\nFINAL: 43", "prediction": 43}
+{"id": "train_0328", "completion": "42 * 70 = 2940\n42 * 3 = 126\n2940 + 126 = 3066\n3066 - 50 = 3016\nFINAL: 3016", "prediction": 3016}
+{"id": "train_0332", "completion": "12 + 23 = 35\nFINAL: 35", "prediction": 35}
+{"id": "train_0335", "completion": "84 - 76 = 8\n8 * 6 = 48\nFINAL: 48", "prediction": 48}
+{"id": "train_0377", "completion": "3 * 4 = 12\n50 + 12 = 62\nFINAL: 62", "prediction": 62}
+{"id": "train_0379", "completion": "75 - 65 = 10\n10 * 5 = 50\nFINAL: 50", "prediction": 50}
+{"id": "train_0385", "completion": "19 * 80 = 1520\n19 * 2 = 38\n1520 + 38 = 1558\n1558 - 76 = 1482\nFINAL: 1482", "prediction": 1482}
+{"id": "train_0403", "completion": "34 * 90 = 3060\n34 * 6 = 204\n3060 + 204 = 3264\n3264 - 70 = 3194\nFINAL: 3194", "prediction": 3194}
+{"id": "train_0411", "completion": "16 * 30 = 480\n16 * 5 = 80\n480 + 80 = 560\n560 - 83 = 477\nFINAL: 477", "prediction": 477}
+{"id": "train_0420", "completion": "60 - 35 = 25\nFINAL: 25", "prediction": 25}
+{"id": "train_0440", "completion": "25 * 3 = 75\nFINAL: 75", "prediction": 75}
+{"id": "train_0444", "completion": "65 - 39 = 26\n26 * 8 = 228\nFINAL: 228", "prediction": 228}
+{"id": "train_0446", "completion": "87 - 54 = 33\n33 * 8 = 264\nFINAL: 264", "prediction": 264}
+{"id": "train_0447", "completion": "25 * 8 = 200\nFINAL: 200", "prediction": 200}
+{"id": "train_0448", "completion": "55 * 60 = 3300\n55 * 9 = 495\n3300 + 495 = 3795\n3795 - 28 = 3767\nFINAL: 3767", "prediction": 3767}
+{"id": "train_0451", "completion": "53 * 90 = 4770\n53 * 9 = 477\n4770 + 477 = 5247\n5247 - 45 = 5202\nFINAL: 5202", "prediction": 5202}
+{"id": "train_0453", "completion": "30 * 80 = 2400\n30 * 2 = 60\n2400 + 60 = 2460\n2460 - 83 = 2377\nFINAL: 2377", "prediction": 2377}
+{"id": "train_0454", "completion": "77 - 63 = 14\n14 * 5 = 70\nFINAL: 70", "prediction": 70}
+{"id": "train_0468", "completion": "22 * 90 = 1980\n22 * 8 = 176\n1980 + 176 = 2156\n2156 - 32 = 2124\nFINAL: 2124", "prediction": 2124}
+{"id": "train_0483", "completion": "58 * 90 = 5220\n58 * 6 = 348\n5220 + 348 = 5568\n5568 - 36 = 5532\nFINAL: 5532", "prediction": 5532}
+{"id": "train_0485", "completion": "91 * 9 = 819\nFINAL: 819", "prediction": 819}
+{"id": "train_0496", "completion": "99 - 33 = 66\nFINAL: 66", "prediction": 66}
+{"id": "train_0501", "completion": "4 * 7 = 28\n61 + 28 = 89\nFINAL: 89", "prediction": 89}
+{"id": "train_0510", "completion": "12 * 3 = 36\nFINAL: 36", "prediction": 36}
+{"id": "train_0528", "completion": "44 * 80 = 3520\n44 * 6 = 264\n3520 + 264 = 3784\n3784 - 89 = 3695\nFINAL: 3695", "prediction": 3695}
+{"id": "train_0532", "completion": "29 - 22 = 7\nFINAL: 7", "prediction": 7}
+{"id": "train_0552", "completion": "22 + 54 = 76\nFINAL: 76", "prediction": 76}
+{"id": "train_0581", "completion": "5 * 7 = 35\n47 + 35 = 82\nFINAL: 82", "prediction": 82}
+{"id": "train_0596", "completion": "28 * 80 = 2240\n28 * 7 = 196\n2240 + 196 = 2436\n2436 - 22 = 2414\nFINAL: 2414", "prediction": 2414}
+{"id": "train_0597", "completion": "91 - 42 = 49\n49 * 7 = 343\nFINAL: 343", "prediction": 343}
+{"id": "train_0600", "completion": "57 * 8 = 456\nFINAL: 456", "prediction": 456}
+{"id": "train_0603", "completion": "58 * 60 = 3480\n58 * 1 = 58\n3480 + 58 = 3538\n3538 - 93 = 3445\nFINAL: 3445", "prediction": 3445}
+{"id": "train_0614", "completion": "59 - 51 = 8\n8 * 2 = 16\nFINAL: 16", "prediction": 16}
+{"id": "train_0622", "completion": "33 * 3 = 99\nFINAL: 99", "prediction": 99}
+{"id": "train_0630", "completion": "16 * 60 = 960\n16 * 9 = 144\n960 + 144 = 1004\n1004 - 52 = 952\nFINAL: 952", "prediction": 952}
+{"id": "train_0642", "completion": "75 - 36 = 39\nFINAL: 39", "prediction": 39}
+{"id": "train_0651", "completion": "20 + 32 = 52\nFINAL: 52", "prediction": 52}
+{"id": "train_0652", "completion": "79 - 68 = 11\n11 * 4 = 44\nFINAL: 44", "prediction": 44}
+{"id": "train_0671", "completion": "28 * 60 = 1680\n28 * 5 = 140\n1680 + 140 = 1820\n1820 - 11 = 1809\nFINAL: 1809", "prediction": 1809}
+{"id": "train_0675", "completion": "77 * 80 = 6160\n6160 - 51 = 6109\nFINAL: 6109", "prediction": 6109}
+{"id": "train_0680", "completion": "67 - 18 = 49\n49 * 4 = 196\nFINAL: 196", "prediction": 196}
+{"id": "train_0684", "completion": "57 * 60 = 3420\n57 * 3 = 171\n3420 + 171 = 3591\n3591 - 79 = 3512\nFINAL: 3512", "prediction": 3512}
+{"id": "train_0712", "completion": "91 - 23 = 68\nFINAL: 68", "prediction": 68}
+{"id": "train_0736", "completion": "47 + 70 = 117\nFINAL: 117", "prediction": 117}
+{"id": "train_0737", "completion": "11 * 60 = 660\n11 * 1 = 11\n660 + 11 = 671\n671 - 53 = 618\nFINAL: 618", "prediction": 618}
+{"id": "train_0772", "completion": "62 * 4 = 248\nFINAL: 248", "prediction": 248}
+{"id": "train_0779", "completion": "95 - 28 = 67\n67 * 7 = 469\nFINAL: 469", "prediction": 469}
+{"id": "train_0789", "completion": "72 * 70 = 5040\n72 * 2 = 144\n5040 + 144 = 5184\n5184 - 89 = 5095\nFINAL: 5095", "prediction": 5095}
+{"id": "train_0791", "completion": "17 * 40 = 680\n17 * 7 = 119\n680 + 119 = 799\n799 - 59 = 740\nFINAL: 740", "prediction": 740}
+{"id": "train_0803", "completion": "5 * 7 = 35\n51 + 35 = 86\nFINAL: 86", "prediction": 86}
+{"id": "train_0810", "completion": "76 * 90 = 6840\n76 * 6 = 456\n6840 + 456 = 7296\n7296 - 89 = 7207\nFINAL: 7207", "prediction": 7207}
+{"id": "train_0813", "completion": "16 * 50 = 800\n16 * 1 = 16\n800 + 16 = 816\n816 - 21 = 795\nFINAL: 795", "prediction": 795}
+{"id": "train_0815", "completion": "33 - 25 = 8\nFINAL: 8", "prediction": 8}
+{"id": "train_0817", "completion": "74 * 70 = 5180\n74 * 5 = 370\n5180 + 370 = 5550\n5550 - 99 = 5451\nFINAL: 5451", "prediction": 5451}
+{"id": "train_0828", "completion": "31 * 60 = 1860\n31 * 8 = 248\n1860 + 248 = 2108\n2108 - 35 = 2073\nFINAL: 2073", "prediction": 2073}
+{"id": "train_0830", "completion": "12 + 80 = 92\nFINAL: 92", "prediction": 92}
+{"id": "train_0834", "completion": "14 + 41 = 55\nFINAL: 55", "prediction": 55}
+{"id": "train_0847", "completion": "68 * 90 = 6120\n68 * 3 = 204\n6120 + 204 = 6324\n6324 - 97 = 6227\nFINAL: 6227", "prediction": 6227}
+{"id": "train_0848", "completion": "19 * 20 = 380\n19 * 9 = 171\n380 + 171 = 551\n551 - 99 = 452\nFINAL: 452", "prediction": 452}
+{"id": "train_0857", "completion": "49 * 80 = 3920\n3920 - 10 = 3910\nFINAL: 3910", "prediction": 3910}
+{"id": "train_0861", "completion": "27 * 50 = 1350\n27 * 9 = 243\n1350 + 243 = 1593\n1593 - 23 = 1570\nFINAL: 1570", "prediction": 1570}
+{"id": "train_0901", "completion": "77 * 80 = 6160\n77 * 9 = 703\n6160 + 703 = 6863\n6863 - 49 = 6814\nFINAL: 6814", "prediction": 6814}
+{"id": "train_0907", "completion": "77 * 8 = 616\nFINAL: 616", "prediction": 616}
+{"id": "train_0917", "completion": "31 * 50 = 1550\n31 * 1 = 31\n1550 + 31 = 1581\n1581 - 37 = 1544\nFINAL: 1544", "prediction": 1544}
+{"id": "train_0932", "completion": "27 * 80 = 2160\n27 * 3 = 81\n2160 + 81 = 2241\n2241 - 47 = 2194\nFINAL: 2194", "prediction": 2194}
+{"id": "train_0942", "completion": "45 * 70 = 3150\n45 * 2 = 90\n3150 + 90 = 3240\n3240 - 58 = 3182\nFINAL: 3182", "prediction": 3182}
+{"id": "train_0951", "completion": "38 * 90 = 3420\n38 * 6 = 228\n3420 + 228 = 3648\n3648 - 25 = 3623\nFINAL: 3623", "prediction": 3623}
+{"id": "train_0953", "completion": "61 * 90 = 5490\n61 * 4 = 244\n5490 + 244 = 5734\n5734 - 87 = 5647\nFINAL: 5647", "prediction": 5647}
+{"id": "train_0955", "completion": "49 * 70 = 3430\n49 * 7 = 343\n3430 + 343 = 3773\n3773 - 42 = 3731\nFINAL: 3731", "prediction": 3731}
+{"id": "train_0960", "completion": "30 * 60 = 1800\n1800 - 77 = 1723\nFINAL: 1723", "prediction": 1723}
+{"id": "train_0968", "completion": "23 * 40 = 920\n23 * 5 = 115\n920 + 115 = 1035\n1035 - 87 = 948\nFINAL: 948", "prediction": 948}
+{"id": "train_0986", "completion": "38 * 50 = 1900\n38 * 4 = 152\n1900 + 152 = 2052\n2052 - 32 = 2020\nFINAL: 2020", "prediction": 2020}
+{"id": "train_1001", "completion": "4 * 6 = 24\n49 + 24 = 73\nFINAL: 73", "prediction": 73}
+{"id": "train_1007", "completion": "87 - 86 = 1\nFINAL: 1", "prediction": 1}
+{"id": "train_1008", "completion": "20 + 74 = 94\nFINAL: 94", "prediction": 94}
+{"id": "train_1010", "completion": "34 * 60 = 2040\n34 * 7 = 238\n2040 + 238 = 2278\n2278 - 76 = 2202\nFINAL: 2202", "prediction": 2202}
+{"id": "train_1015", "completion": "21 * 20 = 420\n21 * 6 = 126\n420 + 126 = 546\n546 - 10 = 536\nFINAL: 536", "prediction": 536}
+{"id": "train_1017", "completion": "38 * 60 = 2280\n2280 - 60 = 2220\nFINAL: 2220", "prediction": 2220}
+{"id": "train_1034", "completion": "38 + 67 = 105\nFINAL: 105", "prediction": 105}
+{"id": "train_1043", "completion": "7 * 8 = 56\n41 + 56 = 97\nFINAL: 97", "prediction": 97}
+{"id": "train_1049", "completion": "19 * 20 = 380\n19 * 8 = 152\n380 + 152 = 532\n532 - 51 = 481\nFINAL: 481", "prediction": 481}
+{"id": "train_1063", "completion": "3 * 6 = 18\n59 + 18 = 77\nFINAL: 77", "prediction": 77}
+{"id": "train_1068", "completion": "66 * 8 = 528\nFINAL: 528", "prediction": 528}
+{"id": "train_1087", "completion": "17 * 50 = 850\n17 * 4 = 68\n850 + 68 = 918\n918 - 71 = 847\nFINAL: 847", "prediction": 847}
+{"id": "train_1091", "completion": "28 * 50 = 1400\n28 * 2 = 56\n1400 + 56 = 1456\n1456 - 36 = 1420\nFINAL: 1420", "prediction": 1420}
+{"id": "train_1094", "completion": "18 + 51 = 69\nFINAL: 69", "prediction": 69}
+{"id": "train_1097", "completion": "2 * 2 = 4\n88 + 4 = 92\nFINAL: 92", "prediction": 92}
+{"id": "train_1102", "completion": "98 * 5 = 490\nFINAL: 490", "prediction": 490}
+{"id": "train_1113", "completion": "36 * 40 = 1440\n36 * 5 = 180\n1440 + 180 = 1620\n1620 - 83 = 1537\nFINAL: 1537", "prediction": 1537}
+{"id": "train_1131", "completion": "50 - 43 = 7\nFINAL: 7", "prediction": 7}
+{"id": "train_1163", "completion": "13 - 12 = 1\n1 * 3 = 3\nFINAL: 3", "prediction": 3}
+{"id": "train_1188", "completion": "4 * 9 = 36\n75 + 36 = 111\nFINAL: 111", "prediction": 111}
+{"id": "train_1196", "completion": "42 + 93 = 135\nFINAL: 135", "prediction": 135}
+{"id": "train_1199", "completion": "55 * 70 = 3850\n3850 - 85 = 3765\nFINAL: 3765", "prediction": 3765}
+{"id": "train_1210", "completion": "16 * 60 = 960\n16 * 9 = 144\n960 + 144 = 1004\n1004 - 87 = 917\nFINAL: 917", "prediction": 917}
+{"id": "train_1226", "completion": "70 * 7 = 490\nFINAL: 490", "prediction": 490}
+{"id": "train_1230", "completion": "5 * 6 = 30\n63 + 30 = 93\nFINAL: 93", "prediction": 93}
+{"id": "train_1234", "completion": "49 - 15 = 34\n34 * 4 = 136\nFINAL: 136", "prediction": 136}
+{"id": "train_1263", "completion": "30 * 50 = 1500\n30 * 7 = 210\n1500 + 210 = 1710\n1710 - 86 = 1624\nFINAL: 1624", "prediction": 1624}
+{"id": "train_1267", "completion": "51 * 50 = 2550\n51 * 6 = 306\n2550 + 306 = 2856\n2856 - 81 = 2775\nFINAL: 2775", "prediction": 2775}
+{"id": "train_1271", "completion": "49 * 70 = 3430\n49 * 9 = 441\n3430 + 441 = 3871\n3871 - 95 = 3776\nFINAL: 3776", "prediction": 3776}
+{"id": "train_1272", "completion": "15 * 50 = 750\n15 * 1 = 15\n750 + 15 = 765\n765 - 36 = 729\nFINAL: 729", "prediction": 729}
+{"id": "train_1277", "completion": "68 - 45 = 23\nFINAL: 23", "prediction": 23}
+{"id": "train_1283", "completion": "61 * 60 = 3660\n61 * 9 = 549\n3660 + 549 = 4209\n4209 - 94 = 4115\nFINAL: 4115", "prediction": 4115}
+{"id": "train_1290", "completion": "36 + 70 = 106\nFINAL: 106", "prediction": 106}
+{"id": "train_1298", "completion": "23 * 60 = 1380\n23 * 7 = 161\n1380 + 161 = 1541\n1541 - 55 = 1486\nFINAL: 1486", "prediction": 1486}
+{"id": "train_1319", "completion": "61 - 34 = 27\n27 * 2 = 54\nFINAL: 54", "prediction": 54}
+{"id": "train_1328", "completion": "7 * 9 = 63\n90 + 63 = 153\nFINAL: 153", "prediction": 153}
+{"id": "train_1335", "completion": "63 * 90 = 5670\n63 * 9 = 567\n5670 + 567 = 6237\n6237 - 64 = 6173\nFINAL: 6173", "prediction": 6173}
+{"id": "train_1349", "completion": "75 * 80 = 6000\n75 * 3 = 225\n6000 + 225 = 6225\n6225 - 86 = 6139\nFINAL: 6139", "prediction": 6139}
+{"id": "train_1352", "completion": "99 * 7 = 693\nFINAL: 693", "prediction": 693}
+{"id": "train_1360", "completion": "41 * 60 = 2460\n41 * 2 = 82\n2460 + 82 = 2542\n2542 - 12 = 2530\nFINAL: 2530", "prediction": 2530}
+{"id": "train_1377", "completion": "5 * 8 = 40\n62 + 40 = 102\nFINAL: 102", "prediction": 102}
+{"id": "train_1389", "completion": "10 * 90 = 900\n10 * 2 = 20\n900 + 20 = 920\n920 - 15 = 905\nFINAL: 905", "prediction": 905}
+{"id": "train_1407", "completion": "29 + 58 = 87\nFINAL: 87", "prediction": 87}
+{"id": "train_1420", "completion": "4 * 4 = 16\n69 + 16 = 85\nFINAL: 85", "prediction": 85}
+{"id": "train_1421", "completion": "72 * 2 = 144\nFINAL: 144", "prediction": 144}
+{"id": "train_1423", "completion": "46 * 8 = 368\nFINAL: 368", "prediction": 368}
+{"id": "train_1456", "completion": "58 * 60 = 3480\n58 * 1 = 58\n3480 + 58 = 3538\n3538 - 32 = 3506\nFINAL: 3506", "prediction": 3506}
+{"id": "train_1461", "completion": "34 * 70 = 2380\n34 * 5 = 170\n2380 + 170 = 2550\n2550 - 28 = 2522\nFINAL: 2522", "prediction": 2522}
+{"id": "train_1470", "completion": "65 - 61 = 4\n4 * 6 = 24\nFINAL: 24", "prediction": 24}
+{"id": "train_1478", "completion": "29 * 50 = 1450\n1450 - 23 = 1427\nFINAL: 1427", "prediction": 1427}
+{"id": "train_1489", "completion": "23 * 50 = 1150\n23 * 7 = 161\n1150 + 161 = 1311\n1311 - 34 = 1277\nFINAL: 1277", "prediction": 1277}
+{"id": "train_1509", "completion": "79 * 90 = 7110\n79 * 3 = 237\n7110 + 237 = 7347\n7347 - 15 = 7332\nFINAL: 7332", "prediction": 7332}
+{"id": "train_1515", "completion": "26 + 72 = 98\nFINAL: 98", "prediction": 98}
+{"id": "train_1517", "completion": "10 * 90 = 900\n10 * 2 = 20\n900 + 20 = 920\n920 - 72 = 848\nFINAL: 848", "prediction": 848}
+{"id": "train_1521", "completion": "2 * 7 = 14\n16 + 14 = 30\nFINAL: 30", "prediction": 30}
+{"id": "train_1524", "completion": "92 * 2 = 184\nFINAL: 184", "prediction": 184}
+{"id": "train_1534", "completion": "58 * 90 = 5220\n58 * 9 = 522\n5220 + 522 = 5742\n5742 - 18 = 5724\nFINAL: 5724", "prediction": 5724}
+{"id": "train_1543", "completion": "15 * 80 = 1200\n15 * 3 = 45\n1200 + 45 = 1245\n1245 - 76 = 1169\nFINAL: 1169", "prediction": 1169}
+{"id": "train_1557", "completion": "41 * 50 = 2050\n41 * 7 = 287\n2050 + 287 = 2337\n2337 - 43 = 2304\nFINAL: 2304", "prediction": 2304}
+{"id": "train_1558", "completion": "15 * 50 = 750\n15 * 1 = 15\n750 + 15 = 765\n765 - 10 = 755\nFINAL: 755", "prediction": 755}
+{"id": "train_1562", "completion": "24 * 60 = 1440\n24 * 1 = 24\n1440 + 24 = 1464\n1464 - 25 = 1439\nFINAL: 1439", "prediction": 1439}
+{"id": "train_1563", "completion": "68 + 89 = 157\nFINAL: 157", "prediction": 157}
+{"id": "train_1576", "completion": "52 * 90 = 4680\n52 * 5 = 260\n4680 + 260 = 4940\n4940 - 41 = 4899\nFINAL: 4899", "prediction": 4899}
+{"id": "train_1587", "completion": "13 * 70 = 910\n13 * 8 = 104\n910 + 104 = 1014\n1014 - 29 = 985\nFINAL: 985", "prediction": 985}
+{"id": "train_1603", "completion": "4 * 8 = 32\n56 + 32 = 88\nFINAL: 88", "prediction": 88}
+{"id": "train_1617", "completion": "71 - 67 = 4\nFINAL: 4", "prediction": 4}
+{"id": "train_1628", "completion": "30 * 50 = 1500\n30 * 8 = 240\n1500 + 240 = 1740\n1740 - 12 = 1728\nFINAL: 1728", "prediction": 1728}
+{"id": "train_1643", "completion": "56 + 57 = 113\nFINAL: 113", "prediction": 113}
+{"id": "train_1644", "completion": "55 - 53 = 2\n2 * 8 = 16\nFINAL: 16", "prediction": 16}
+{"id": "train_1645", "completion": "20 * 90 = 1800\n20 * 9 = 180\n1800 + 180 = 1980\n1980 - 40 = 1940\nFINAL: 1940", "prediction": 1940}
+{"id": "train_1646", "completion": "34 + 38 = 72\nFINAL: 72", "prediction": 72}
+{"id": "train_1650", "completion": "14 * 70 = 980\n14 * 2 = 28\n980 + 28 = 1008\n1008 - 21 = 987\nFINAL: 987", "prediction": 987}
+{"id": "train_1665", "completion": "43 * 40 = 1720\n43 * 5 = 215\n1720 + 215 = 1935\n1935 - 75 = 1860\nFINAL: 1860", "prediction": 1860}
+{"id": "train_1673", "completion": "58 * 90 = 5220\n58 * 7 = 406\n5220 + 406 = 5626\n5626 - 75 = 5551\nFINAL: 5551", "prediction": 5551}
+{"id": "train_1682", "completion": "13 + 30 = 43\nFINAL: 43", "prediction": 43}
+{"id": "train_1686", "completion": "14 * 30 = 420\n14 * 7 = 98\n420 + 98 = 518\n518 - 73 = 445\nFINAL: 445", "prediction": 445}
+{"id": "train_1717", "completion": "4 * 8 = 32\n17 + 32 = 49\nFINAL: 49", "prediction": 49}
+{"id": "train_1718", "completion": "98 * 7 = 686\nFINAL: 686", "prediction": 686}
+{"id": "train_1733", "completion": "3 * 7 = 21\n16 + 21 = 37\nFINAL: 37", "prediction": 37}
+{"id": "train_1745", "completion": "55 * 90 = 4950\n55 * 4 = 220\n4950 + 220 = 5170\n5170 - 78 = 5092\nFINAL: 5092", "prediction": 5092}
+{"id": "train_1757", "completion": "38 - 22 = 16\nFINAL: 16", "prediction": 16}
+{"id": "train_1759", "completion": "40 + 87 = 127\nFINAL: 127", "prediction": 127}
+{"id": "train_1761", "completion": "60 * 90 = 5400\n60 * 2 = 120\n5400 + 120 = 5520\n5520 - 43 = 5477\nFINAL: 5477", "prediction": 5477}
+{"id": "train_1762", "completion": "90 - 52 = 38\nFINAL: 38", "prediction": 38}
+{"id": "train_1772", "completion": "65 * 90 = 5850\n65 * 7 = 455\n5850 + 455 = 6305\n6305 - 60 = 6245\nFINAL: 6245", "prediction": 6245}
+{"id": "train_1786", "completion": "60 * 90 = 5400\n60 * 9 = 540\n5400 + 540 = 5940\n5940 - 58 = 5882\nFINAL: 5882", "prediction": 5882}
+{"id": "train_1789", "completion": "55 * 80 = 4400\n55 * 7 = 385\n4400 + 385 = 4785\n4785 - 63 = 4722\nFINAL: 4722", "prediction": 4722}
+{"id": "train_1794", "completion": "97 * 90 = 8730\n97 * 9 = 873\n8730 + 873 = 9603\n9603 - 19 = 9584\nFINAL: 9584", "prediction": 9584}
