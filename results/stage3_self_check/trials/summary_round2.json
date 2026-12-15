@@ -1,0 +1,32 @@
+{
+  "chk_e5x2": {
+    "validation": "297/300",
+    "validation 2x2": "47/50",
+    "heldout": "194/200",
+    "heldout 2x2": "95/100",
+    "2x2 correct": 142,
+    "2x2 total": 150,
+    "all correct": 491,
+    "all": 500
+  },
+  "chk2_e5x2": {
+    "validation": "296/300",
+    "validation 2x2": "47/50",
+    "heldout": "196/200",
+    "heldout 2x2": "97/100",
+    "2x2 correct": 144,
+    "2x2 total": 150,
+    "all correct": 492,
+    "all": 500
+  },
+  "chk2a_e5x2": {
+    "validation": "296/300",
+    "validation 2x2": "46/50",
+    "heldout": "197/200",
+    "heldout 2x2": "97/100",
+    "2x2 correct": 143,
+    "2x2 total": 150,
+    "all correct": 493,
+    "all": 500
+  }
+}

@@ -1,0 +1,29 @@
+=== [2026-12-06 00:25:29] H: SFT on traces (CPU)
+--- [2026-12-06 01:49:04] H SFT only
+runs/traces/H_sft.val.csv: all 297/300 = 99.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 47/50
+runs/traces/H_sft.heldout.csv: all 192/200 = 96.0% | easy a+b 20/20 | easy a-b 20/20 | medium a*b 20/20 | medium a±b*c 20/20 | hard (x-y)*d 20/20 | HARD a*b±c (2x2) 92/100
+  COMBINED: all 489/500 = 97.8% | easy a+b 70/70 | easy a-b 70/70 | medium a*b 70/70 | medium a±b*c 70/70 | hard (x-y)*d 70/70 | HARD a*b±c (2x2) 139/150
+=== [2026-12-06 02:02:23] H: GRPO with step reward on top
+--- [2026-12-06 03:23:54] H SFT+GRPO step 100
+runs/traces/H_grpo_100.val.csv: all 297/300 = 99.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 47/50
+runs/traces/H_grpo_100.heldout.csv: all 191/200 = 95.5% | easy a+b 20/20 | easy a-b 20/20 | medium a*b 20/20 | medium a±b*c 20/20 | hard (x-y)*d 20/20 | HARD a*b±c (2x2) 91/100
+  COMBINED: all 488/500 = 97.6% | easy a+b 70/70 | easy a-b 70/70 | medium a*b 70/70 | medium a±b*c 70/70 | hard (x-y)*d 70/70 | HARD a*b±c (2x2) 138/150
+--- [2026-12-06 03:44:48] H SFT+GRPO step 200
+runs/traces/H_grpo_200.val.csv: all 298/300 = 99.3% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 48/50
+runs/traces/H_grpo_200.heldout.csv: all 193/200 = 96.5% | easy a+b 20/20 | easy a-b 20/20 | medium a*b 20/20 | medium a±b*c 20/20 | hard (x-y)*d 20/20 | HARD a*b±c (2x2) 93/100
+  COMBINED: all 491/500 = 98.2% | easy a+b 70/70 | easy a-b 70/70 | medium a*b 70/70 | medium a±b*c 70/70 | hard (x-y)*d 70/70 | HARD a*b±c (2x2) 141/150
+--- [2026-12-06 04:05:53] H SFT+GRPO step 300
+runs/traces/H_grpo_300.val.csv: all 297/300 = 99.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 47/50
+runs/traces/H_grpo_300.heldout.csv: all 191/200 = 95.5% | easy a+b 20/20 | easy a-b 20/20 | medium a*b 20/20 | medium a±b*c 20/20 | hard (x-y)*d 20/20 | HARD a*b±c (2x2) 91/100
+  COMBINED: all 488/500 = 97.6% | easy a+b 70/70 | easy a-b 70/70 | medium a*b 70/70 | medium a±b*c 70/70 | hard (x-y)*d 70/70 | HARD a*b±c (2x2) 138/150
+=== [2026-12-06 00:25:29] F: SFT on traces (CPU)
+--- [2026-12-06 02:01:20] F SFT only
+runs/traces/F_sft.val.csv: all 297/300 = 99.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 47/50
+=== [2026-12-06 02:12:43] F: GRPO with step reward on top
+--- [2026-12-06 03:35:47] F SFT+GRPO step 100
+runs/traces/F_grpo_100.val.csv: all 296/300 = 98.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 46/50
+--- [2026-12-06 03:46:51] F SFT+GRPO step 200
+runs/traces/F_grpo_200.val.csv: all 295/300 = 98.3% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 45/50
+--- [2026-12-06 03:57:36] F SFT+GRPO step 300
+runs/traces/F_grpo_300.val.csv: all 296/300 = 98.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 50/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 46/50
+=== [2026-12-06 04:16:05] ALL DONE

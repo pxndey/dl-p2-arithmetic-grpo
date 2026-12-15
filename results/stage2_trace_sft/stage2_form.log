@@ -1,0 +1,16 @@
+=== [2026-12-05 13:36:45] reference: run D, no extra training
+runs/D_B+G8/val.csv: all 280/300 = 93.3% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 49/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 32/50
+runs/stage2/D_split_val.csv: all 269/300 = 89.7% | easy a+b 48/50 | easy a-b 47/50 | medium a*b 47/50 | medium a±b*c 42/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 36/50
+=== [2026-12-05 13:39:45] TRAIN G1_split_lr5e-5 (prompt=split lr=5e-5)
+runs/stage2/G1_split_lr5e-5/checkpoint-100/val.csv: all 264/300 = 88.0% | easy a+b 49/50 | easy a-b 49/50 | medium a*b 49/50 | medium a±b*c 35/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 33/50
+runs/stage2/G1_split_lr5e-5/checkpoint-200/val.csv: all 265/300 = 88.3% | easy a+b 49/50 | easy a-b 49/50 | medium a*b 48/50 | medium a±b*c 37/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 33/50
+runs/stage2/G1_split_lr5e-5/checkpoint-300/val.csv: all 266/300 = 88.7% | easy a+b 49/50 | easy a-b 49/50 | medium a*b 48/50 | medium a±b*c 37/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 34/50
+=== [2026-12-05 14:36:51] TRAIN G2_steps_lr5e-5 (prompt=steps lr=5e-5)
+runs/stage2/G2_steps_lr5e-5/checkpoint-100/val.csv: all 281/300 = 93.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 48/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 34/50
+runs/stage2/G2_steps_lr5e-5/checkpoint-200/val.csv: all 281/300 = 93.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 48/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 34/50
+runs/stage2/G2_steps_lr5e-5/checkpoint-300/val.csv: all 281/300 = 93.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 48/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 34/50
+=== [2026-12-05 15:08:13] TRAIN G3_split_lr1e-4 (prompt=split lr=1e-4)
+runs/stage2/G3_split_lr1e-4/checkpoint-100/val.csv: all 271/300 = 90.3% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 47/50 | medium a±b*c 41/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 34/50
+runs/stage2/G3_split_lr1e-4/checkpoint-200/val.csv: all 271/300 = 90.3% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 47/50 | medium a±b*c 43/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 32/50
+runs/stage2/G3_split_lr1e-4/checkpoint-300/val.csv: all 272/300 = 90.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 47/50 | medium a±b*c 43/50 | hard (x-y)*d 50/50 | HARD a*b±c (2x2) 32/50
+=== [2026-12-05 16:02:29] ALL DONE

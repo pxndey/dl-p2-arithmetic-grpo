@@ -1,0 +1,9 @@
+=== [2026-12-05 18:21:21] 2. SFT on those solutions
+  step 140/146  loss 0.0137  grad_norm 0.403
+  step 146/146  loss 0.0269  grad_norm 1.116
+SFT only: runs/sft/sft_only/val.csv: all 281/300 = 93.7% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 49/50 | medium a±b*c 49/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 34/50
+=== [2026-12-05 18:35:10] 3. GRPO on top of SFT (H2 settings)
+runs/sft/sft_then_grpo/checkpoint-100/val.csv: all 279/300 = 93.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 48/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 32/50
+runs/sft/sft_then_grpo/checkpoint-200/val.csv: all 282/300 = 94.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 49/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 34/50
+runs/sft/sft_then_grpo/checkpoint-300/val.csv: all 282/300 = 94.0% | easy a+b 50/50 | easy a-b 50/50 | medium a*b 50/50 | medium a±b*c 49/50 | hard (x-y)*d 49/50 | HARD a*b±c (2x2) 34/50
+=== [2026-12-05 19:08:01] ALL DONE

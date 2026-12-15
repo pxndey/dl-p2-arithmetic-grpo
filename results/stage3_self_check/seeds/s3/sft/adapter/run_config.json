@@ -1,0 +1,21 @@
+{
+  "mode": "train",
+  "adapter": null,
+  "samples": "runs/hpc/traces/train.tens.jsonl",
+  "rank": 8,
+  "targets": "qv",
+  "repeat": 3,
+  "repeat_regex": "\\d\\d \\* \\d\\d [-+] \\d+",
+  "output": "runs/hpc/seeds/s3/sft",
+  "prompt": "tens",
+  "epochs": 5,
+  "attn": "sdpa",
+  "clean": true,
+  "skip_grad_above": 100.0,
+  "batch": 8,
+  "lr": 0.0001,
+  "max_steps": 0,
+  "seed": 3,
+  "device": "cuda",
+  "dropout": 0.0
+}

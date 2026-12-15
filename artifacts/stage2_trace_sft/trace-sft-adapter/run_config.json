@@ -1,0 +1,16 @@
+{
+  "mode": "train",
+  "adapter": "runs/sft/sft_then_grpo/adapter",
+  "samples": "runs/traces/train.jsonl",
+  "output": "runs/traces/F_sft",
+  "prompt": "tens",
+  "epochs": 2,
+  "attn": "eager",
+  "clean": true,
+  "skip_grad_above": 100.0,
+  "batch": 8,
+  "lr": 0.0001,
+  "max_steps": 0,
+  "seed": 42,
+  "device": "cpu"
+}

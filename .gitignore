@@ -6,9 +6,20 @@ __pycache__/
 # Course materials and provided data are not redistributed.
 p2.pdf
 *.zip
-starter/*.csv
-starter/*.jsonl
-starter/*.ipynb
+/train.csv
+/validation.csv
+/test.csv
+/sample_submission.csv
+
+# Generated splits and run outputs
+/train_split.csv
+/heldout.csv
+/runs/
+/logs/
+.ipynb_checkpoints/
 
 # Keep experiment logs (the global gitignore drops *.log)
-!results/*.log
+!results/**/*.log
+
+# Local scratch files
+/others/

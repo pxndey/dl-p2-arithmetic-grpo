@@ -1,0 +1,62 @@
+{
+  "tens_e5x3": {
+    "validation": "297/300",
+    "validation 2x2": "47/50",
+    "heldout": "191/200",
+    "heldout 2x2": "92/100",
+    "2x2 correct": 139,
+    "2x2 total": 150,
+    "all correct": 488,
+    "all": 500
+  },
+  "tens_qvd4": {
+    "validation": "297/300",
+    "validation 2x2": "47/50",
+    "heldout": "192/200",
+    "heldout 2x2": "93/100",
+    "2x2 correct": 140,
+    "2x2 total": 150,
+    "all correct": 489,
+    "all": 500
+  },
+  "chk_e5x2": {
+    "validation": "297/300",
+    "validation 2x2": "47/50",
+    "heldout": "194/200",
+    "heldout 2x2": "95/100",
+    "2x2 correct": 142,
+    "2x2 total": 150,
+    "all correct": 491,
+    "all": 500
+  },
+  "rev_e5x3": {
+    "validation": "249/300",
+    "validation 2x2": "1/50",
+    "heldout": "105/200",
+    "heldout 2x2": "5/100",
+    "2x2 correct": 6,
+    "2x2 total": 150,
+    "all correct": 354,
+    "all": 500
+  },
+  "hold_grpo (SFT part only)": {
+    "validation": "297/300",
+    "validation 2x2": "47/50",
+    "heldout": "194/200",
+    "heldout 2x2": "94/100",
+    "2x2 correct": 141,
+    "2x2 total": 150,
+    "all correct": 491,
+    "all": 500
+  },
+  "hold_grpo": {
+    "validation": "297/300",
+    "validation 2x2": "47/50",
+    "heldout": "193/200",
+    "heldout 2x2": "94/100",
+    "2x2 correct": 141,
+    "2x2 total": 150,
+    "all correct": 490,
+    "all": 500
+  }
+}

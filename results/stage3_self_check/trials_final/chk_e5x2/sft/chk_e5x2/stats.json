@@ -1,0 +1,12 @@
+{
+  "trainable_parameters": 540672,
+  "seconds": 851.7056632179883,
+  "device": "cuda",
+  "precision": "fp32",
+  "gpu": "NVIDIA A100-SXM4-80GB",
+  "peak_allocated_gib": 3.144993782043457,
+  "examples": 2700,
+  "epochs": 5,
+  "skipped_updates": 0,
+  "seed": 42
+}
