@@ -13,6 +13,22 @@ from reward import messages, parse_answer
 
 
 def main(a):
+    """Sample completions for the training questions of one form and save the questions worth training on.
+
+    Each question matching --expr-regex gets --samples completions at --temp. Questions are then grouped by the
+    number of correct samples: mixed (some right, some wrong), never correct, always correct. The output keeps
+    all mixed and never-correct questions plus --keep-easy random always-correct ones.
+
+    Args:
+        a: the parsed arguments (see the parser at the bottom of this file).
+
+    Writes:
+        a.output                  CSV with the columns of the input, only the kept questions
+        a.output with .json       the settings and the number of correct samples for every question sampled
+
+    Raises:
+        AssertionError: if --data looks like a validation or test file.
+    """
     import torch
     from peft import PeftModel
     from baseline import load_base
@@ -25,7 +41,7 @@ def main(a):
     rows = list(csv.DictReader(open(a.data, newline='')))
     pool = [r for r in rows if re.fullmatch(a.expr_regex, r['expression'])]
     print(f'Sampling {a.samples} completions at temperature {a.temp} for {len(pool)} questions matching {a.expr_regex!r} (prompt: {prompt})')
-    right = {}; start = time.monotonic()
+    right = {}; start = time.monotonic()   # right: question id -> number of correct samples
     for i in range(0, len(pool), a.batch):
         b = pool[i:i + a.batch]
         ps = [tok.apply_chat_template(messages(r['expression'], prompt), tokenize=False, add_generation_prompt=True) for r in b]

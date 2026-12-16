@@ -12,6 +12,11 @@ it out of the loss). tens_chk2 is tens_chk whose redo subtracts in two steps (te
 is not a repeat of the first; tens_chk2a also checks the addition of 'a + b * c' by subtracting.
 --format tens_rev is 'tens' with every result of a 2-digit x 2-digit question written twice,
 digits right to left and then normally. Use the prompt with the same name as the format.
+
+Output: a JSONL file with one solution per line: 'id', 'expression', 'completion' (the working lines and the
+FINAL line, i.e. the text the model is trained to write) and, for a corrected solution, 'mask_lines' (0-based
+indices of the lines of the completion that are left out of the loss). It is the --samples input of `sft.py train`.
+
 Usage: python make_traces.py --data train.csv --format tens --output runs/traces/train.jsonl
 """
 import argparse, csv, json, random, re
@@ -24,8 +29,20 @@ CHK = ('tens_chk', 'tens_chk2', 'tens_chk2a')   # formats with a check line; the
 
 
 def mul_lines(a, b, fmt='tens'):
-    """Lines computing a * b; splits b into tens and units when both factors have 2+ digits. Returns (lines, product).
-    'fine' also writes a * <tens digit> before a * <tens>, so the x tens step is just "append a zero"."""
+    """Working lines computing a * b.
+
+    When both factors have two or more digits, b is split into tens and units: 47 * 36 becomes
+    '47 * 30 = 1410', '47 * 6 = 282', '1410 + 282 = 1692' (no units line and no sum when b ends in 0).
+    Otherwise the product is a single line.
+
+    Args:
+        a, b: the factors.
+        fmt: the trace format. 'fine' also writes a * <tens digit> before a * <tens>, so the x tens step is just
+            "append a zero"; the other formats give the same lines.
+
+    Returns:
+        (lines, product).
+    """
     if a < 10 or b < 10:
         return [f'{a} * {b} = {a * b}'], a * b
     t, u, d = b // 10 * 10, b % 10, b // 10
@@ -37,11 +54,21 @@ def mul_lines(a, b, fmt='tens'):
 
 
 def sub_lines(p, c, mode=None):
-    """Lines computing p - c. Returns (lines, result).
-    mode 'tens': a 2-digit c is subtracted tens first, then units.
-    mode 'low2': c is subtracted from the last two digits of p (plus one hundred when they are smaller than c), and the
-    result is added to the remaining hundreds: 6786 - 47 -> 86 - 47 = 39, 6700 + 39 = 6739;
-    1836 - 66 -> 136 - 66 = 70, 1700 + 70 = 1770. The borrow never crosses the hundreds."""
+    """Working lines computing p - c.
+
+    Args:
+        p: the number subtracted from (the product).
+        c: the number subtracted.
+        mode: None for a single line 'p - c = r'.
+            'tens': a 2-digit c is subtracted tens first, then units (a single line if c < 10 or c ends in 0).
+            'low2': c is subtracted from the last two digits of p (plus one hundred when they are smaller than c),
+            and the result is added to the remaining hundreds: 6786 - 47 -> 86 - 47 = 39, 6700 + 39 = 6739;
+            1836 - 66 -> 136 - 66 = 70, 1700 + 70 = 1770. The borrow never crosses the hundreds. A single line
+            is used when p has no hundreds left or c has more than two digits.
+
+    Returns:
+        (lines, result).
+    """
     one = [f'{p} - {c} = {p - c}'], p - c
     if mode == 'low2':
         low = p % 100 if p % 100 >= c else p % 100 + 100
@@ -54,18 +81,46 @@ def sub_lines(p, c, mode=None):
 
 
 def reversed_first(line):
-    """'1692 - 15 = 1677' -> '1692 - 15 = 7761 -> 1677': the digits of the result right to left, then the result.
-    Written right to left, each digit depends only on digits already written (carries and borrows move leftwards)."""
+    """Rewrite a working line in the tens_rev form: the digits of the result right to left, then the result.
+
+    '1692 - 15 = 1677' -> '1692 - 15 = 7761 -> 1677'. Written right to left, each digit depends only on digits
+    already written (carries and borrows move leftwards).
+
+    Args:
+        line: a working line 'a op b = c'.
+
+    Returns:
+        The rewritten line.
+    """
     lhs, res = line.rsplit(' = ', 1)
     return f'{lhs} = {res[::-1]} -> {res}'
 
 
 def corrupted_trace(e, key, fmt='tens_chk'):
-    """A solution whose checked step is first written wrong (off by 10 or 100, the errors the model makes), followed by
-    the check that exposes it, the corrected step and its check. Returns (text, index of the wrong line), or None when
-    the format has no check for this question. The wrong line is context only: sft.py leaves it out of the loss.
-    'a * b - c' with two 2-digit factors (all CHK formats): the redo repeats the subtraction (tens_chk) or does it in
-    two steps, tens then units (tens_chk2, tens_chk2a). 'a + b * c' (tens_chk2a): the addition is redone."""
+    """A solution whose checked step is first written wrong, then caught by the check and corrected.
+
+    The wrong result is off by 10 or 100 (the errors the model makes). It is followed by the check that exposes
+    it, the corrected step and its check. The wrong line is context only: sft.py leaves it out of the loss, so
+    the model learns to correct the error, not to make it. Example (tens_chk, '47 * 36 - 15', error +10):
+        47 * 30 = 1410
+        47 * 6 = 282
+        1410 + 282 = 1692
+        1692 - 15 = 1687      <- wrong line (masked)
+        1687 + 15 = 1702      <- the check does not give the product
+        1692 - 15 = 1677      <- redo
+        1677 + 15 = 1692      <- the check passes
+        FINAL: 1677
+    'a * b - c' with two 2-digit factors (all CHK formats): the redo repeats the subtraction (tens_chk) or does it
+    in two steps, tens then units (tens_chk2, tens_chk2a). 'a + b * c' (tens_chk2a): the addition is redone.
+
+    Args:
+        e: the expression.
+        key: seed for the choice of the error (the question id), so the output is the same on every run.
+        fmt: one of CHK.
+
+    Returns:
+        (text, index of the wrong line), or None when the format has no check for this question.
+    """
     rng = random.Random(key)
     if m := re.fullmatch(r'(\d+) \* (\d+) - (\d+)', e):
         a, b, c = map(int, m.groups())
@@ -86,6 +141,21 @@ def corrupted_trace(e, key, fmt='tens_chk'):
 
 
 def trace(e, fmt='tens'):
+    """The step-by-step solution of a question in the given format: one operation per line, then 'FINAL: <answer>'.
+
+    The four question forms are '(x - y) * d', 'a * b - c', 'a + b * c' and 'a op b'. The formats differ only
+    for products of two 2-digit numbers and for the step that follows them (see the module docstring).
+
+    Args:
+        e: the expression, e.g. '47 * 36 - 15'.
+        fmt: one of FORMATS.
+
+    Returns:
+        The solution text, lines joined by newlines.
+
+    Raises:
+        ValueError: if the expression is not one of the four forms.
+    """
     assert fmt in FORMATS, fmt
     if m := re.fullmatch(r'\((\d+) - (\d+)\) \* (\d+)', e):          # (x - y) * d
         x, y, d = map(int, m.groups()); z = x - y
@@ -129,4 +199,5 @@ if __name__ == '__main__':
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(''.join(json.dumps(o) + '\n' for o in out))
     print(f'Wrote {len(out)} traces ({a.format} format) to {a.output}; all match the training labels.')
+    # Show the first three solutions and, if there is one, the first corrected solution.
     for o in out[:3] + [o for o in out if 'mask_lines' in o][:1]: print('---', o['expression'], '(line(s) left out of the loss: %s)' % o['mask_lines'] if 'mask_lines' in o else ''); print(o['completion'])

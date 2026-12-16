@@ -26,17 +26,21 @@ import argparse, csv, json, random, re, subprocess, sys, time
 from pathlib import Path
 from eval_forms import form
 
-PY = sys.executable
-RUNS = Path('runs/hpc')
-PRECISION = 'fp32'
+PY = sys.executable                   # every step is run as a subprocess with the same interpreter
+RUNS = Path('runs/hpc')               # all outputs go here (not committed)
+PRECISION = 'fp32'                    # for GRPO, mining and prediction; sft.py always trains in FP32
 SEED = 42
 FORM = r'\d\d \* \d\d [-+] \d+'      # the 2-digit x 2-digit form
 HARD = 'HARD a*b±c (2x2)'
 MAX_PROMPT = 448                      # TRL truncates prompts from the LEFT (GRPO only); the tens_chk2a prompt is the longest
 SFT_LR = 1e-4
+# GRPO settings: learning rate, sampling temperature, optimizer steps, completions per question, KL weight
+# (0 because TRL measures the KL against the base model, not against the SFT adapter).
 GRPO = dict(lr=5e-5, temp=1.0, steps=300, num_gen=8, beta=0.0)       # for hold_grpo: GRPO on questions SFT has not seen
 GRPO_TOP = dict(lr=2e-5, temp=1.2, steps=300, num_gen=8, beta=0.0)   # GRPO on top of the final SFT model, on mined questions
 
+# One entry per trial. fmt = solution format and prompt name (make_traces.FORMATS); epochs = SFT epochs;
+# repeat = times each hard-form example appears per epoch; rank, targets = LoRA shape (baseline.TARGETS).
 # 'hold' = fraction of the hard-form questions kept away from SFT and given to GRPO.
 TRIALS = {
     'tens_e5x3': dict(fmt='tens',     epochs=5, repeat=3, rank=8, targets='qv'),     # baseline, reused if already trained
@@ -50,11 +54,21 @@ TRIALS = {
 DEFAULT = 'chk_e5x2,chk2_e5x2,chk2a_e5x2'   # the first one is the reference
 
 
-def say(*a): print(*a, flush=True)
+def say(*a):
+    """print, flushed at once so the Slurm log stays in order with the subprocess output."""
+    print(*a, flush=True)
 
 
 def sh(args, log):
-    """Run a command; its full output goes to a log file, and lines that are not progress bars are echoed."""
+    """Run a command; its full output goes to a log file, and lines that are not progress bars are echoed.
+
+    Args:
+        args: the command and its arguments (converted to strings).
+        log: path of the log file; its folder is created.
+
+    Raises:
+        RuntimeError: if the command exits with a non-zero code.
+    """
     args = [str(x) for x in args]; log = Path(log); log.parent.mkdir(parents=True, exist_ok=True)
     say('$', ' '.join(args)); t0 = time.time()
     with open(log, 'w') as fh:
@@ -70,6 +84,17 @@ def sh(args, log):
 
 
 def predict(adapter, data, out, prompt):
+    """Greedy predictions of an adapter on a CSV (`baseline.py predict`); skipped if the output exists.
+
+    Args:
+        adapter: path of the adapter folder.
+        data: CSV of questions.
+        out: path of the predictions CSV; the completions go to the same name with .jsonl, the log with .log.
+        prompt: prompt name.
+
+    Returns:
+        The path of the predictions CSV.
+    """
     out = Path(out)
     if not out.exists():
         sh([PY, 'baseline.py', 'predict', '--adapter', adapter, '--data', data, '--output', out, '--batch', 32, '--precision', PRECISION, '--prompt', prompt], out.with_suffix('.log'))
@@ -77,7 +102,19 @@ def predict(adapter, data, out, prompt):
 
 
 def score(name, adapter, fmt, sets=('validation', 'heldout'), where=None):
-    """Accuracy on validation.csv and heldout.csv: overall and on the hard 2x2 form. Predictions are cached."""
+    """Accuracy on validation.csv and heldout.csv: overall and on the hard 2x2 form. Predictions are cached.
+
+    Args:
+        name: label of the model; the predictions are saved as <where>/<name>.<set>.csv.
+        adapter: path of the adapter folder.
+        fmt: prompt name.
+        sets: names of the CSV files (without .csv) to score on.
+        where: folder for the predictions (default: RUNS/eval).
+
+    Returns:
+        A dict with, for each set, '<set>' and '<set> 2x2' as 'right/total' strings, and the totals over the
+        sets as ints: '2x2 correct', '2x2 total', 'all correct', 'all'.
+    """
     row = {}; n_ok = n_all = h_ok = h_all = 0
     for s in sets:
         g = {r['id']: r for r in csv.DictReader(open(f'{s}.csv', newline=''))}
@@ -91,13 +128,30 @@ def score(name, adapter, fmt, sets=('validation', 'heldout'), where=None):
 
 
 def traces(data, fmt):
+    """Step-by-step solutions of <data>.csv in format fmt (`make_traces.py`); skipped if the file exists.
+
+    Returns:
+        The path of the JSONL file, RUNS/traces/<data>.<fmt>.jsonl.
+    """
     out = RUNS / 'traces' / f'{data}.{fmt}.jsonl'
     if not out.exists(): sh([PY, 'make_traces.py', '--data', f'{data}.csv', '--format', fmt, '--output', out], out.with_suffix('.log'))
     return out
 
 
 def sft(out, samples, c):
-    """SFT from a fresh LoRA with trial settings c; returns the adapter. A folder that exists must hold the same settings."""
+    """SFT from a fresh LoRA with trial settings c (`sft.py train`); skipped if the run is finished.
+
+    Args:
+        out: folder of the run.
+        samples: JSONL of solutions to train on.
+        c: the trial settings (an entry of TRIALS).
+
+    Returns:
+        The path of the adapter, <out>/adapter.
+
+    Raises:
+        AssertionError: if the folder holds a run with different settings (a trial was edited after it was trained).
+    """
     out = Path(out); want = dict(prompt=c['fmt'], epochs=c['epochs'], repeat=c['repeat'], rank=c['rank'], targets=c['targets'], seed=SEED)
     if not (out / 'stats.json').exists():
         sh([PY, 'sft.py', 'train', '--device', 'cuda', '--attn', 'sdpa', '--samples', samples, '--prompt', c['fmt'], '--epochs', c['epochs'],
@@ -109,7 +163,15 @@ def sft(out, samples, c):
 
 
 def hold_split(data, frac):
-    """Reserve a fraction of the hard-form questions of `data` for GRPO: returns (traces without them, csv with only them)."""
+    """Reserve a fraction of the hard-form questions of `data` for GRPO, so GRPO trains on questions SFT has not seen.
+
+    Args:
+        data: 'train_split' or 'train' (name of the CSV without .csv).
+        frac: fraction of the hard-form questions to reserve.
+
+    Returns:
+        (path of the 'tens' traces without the reserved questions, path of a CSV with only the reserved questions).
+    """
     rows = list(csv.DictReader(open(f'{data}.csv', newline='')))
     hard = sorted(r['id'] for r in rows if re.fullmatch(FORM, r['expression']))
     keep = set(random.Random(SEED).sample(hard, round(len(hard) * frac)))
@@ -122,7 +184,18 @@ def hold_split(data, frac):
 
 
 def mine(adapter, out, temp):
-    """Hard-form training questions the adapter gets wrong at least once in 16 samples (plus 40 it always gets right)."""
+    """Hard-form training questions the adapter gets wrong at least once in 16 samples (plus 40 it always gets right).
+
+    Runs `mine.py` on train.csv; skipped if the output exists.
+
+    Args:
+        adapter: path of the adapter folder.
+        out: path of the CSV to write.
+        temp: sampling temperature (the same as the GRPO stage that will use the questions).
+
+    Returns:
+        The path of the CSV.
+    """
     out = Path(out)
     if not out.exists():
         sh([PY, 'mine.py', '--adapter', adapter, '--data', 'train.csv', '--expr-regex', FORM, '--samples', 16, '--temp', temp,
@@ -131,6 +204,21 @@ def mine(adapter, out, temp):
 
 
 def grpo(out, init, data_csv, fmt, g=GRPO):
+    """GRPO with the per-line reward on top of an existing adapter (`baseline.py train`); skipped if finished.
+
+    Trains on the hard-form questions of data_csv, with 32 completions per optimizer step (4 questions at
+    8 completions each).
+
+    Args:
+        out: folder of the run.
+        init: adapter to start from.
+        data_csv: CSV of training questions.
+        fmt: prompt name.
+        g: GRPO settings (GRPO or GRPO_TOP).
+
+    Returns:
+        The path of the adapter, <out>/adapter.
+    """
     out = Path(out)
     if not (out / 'stats.json').exists():
         sh([PY, 'baseline.py', 'train', '--data', data_csv, '--init-adapter', init, '--prompt', fmt, '--reward', 'step', '--beta', g['beta'],
@@ -140,7 +228,22 @@ def grpo(out, init, data_csv, fmt, g=GRPO):
 
 
 def run_trial(name, c, data, root, eval_dir=None, sets=('validation', 'heldout')):
-    """Train one trial on `data` ('train_split' or 'train'); returns {row label: (adapter, scores)}."""
+    """Train and score one trial.
+
+    A normal trial is one SFT run. A trial with 'hold' is SFT without the reserved hard-form questions, then
+    GRPO on those questions; both models are scored.
+
+    Args:
+        name: trial name (a key of TRIALS).
+        c: the trial settings.
+        data: 'train_split' or 'train'.
+        root: folder for the runs (sft/ and grpo/ inside it).
+        eval_dir: folder for the predictions (default: RUNS/eval).
+        sets: the sets to score on.
+
+    Returns:
+        {row label: (adapter path, scores as returned by score())}.
+    """
     res = {}
     if 'hold' in c:
         part, unseen = hold_split(data, c['hold'])
@@ -152,7 +255,17 @@ def run_trial(name, c, data, root, eval_dir=None, sets=('validation', 'heldout')
 
 
 def check_tokens(trials):
-    """Every training solution must fit in 128 new tokens, and every prompt in MAX_PROMPT (GRPO)."""
+    """Every training solution must fit in 128 new tokens, and every prompt in MAX_PROMPT (GRPO).
+
+    Checked before any training, on the solutions of train.csv in every format the trials use (the traces of
+    train.csv and train_split.csv are generated here if missing).
+
+    Args:
+        trials: {name: settings} of the trials to run.
+
+    Raises:
+        AssertionError: if a completion or a prompt is over its limit.
+    """
     from transformers import AutoTokenizer
     from reward import messages
     tok = AutoTokenizer.from_pretrained('Qwen/Qwen2.5-0.5B-Instruct')
@@ -166,10 +279,18 @@ def check_tokens(trials):
         assert c <= 128 and p <= MAX_PROMPT, f'{fmt}: over the token limit'
 
 
-def ranked(results): return sorted(results, key=lambda k: (-results[k]['2x2 correct'], -results[k]['all correct']))
+def ranked(results):
+    """Row labels of `results`, best first: by hard-form questions right, then by all questions right."""
+    return sorted(results, key=lambda k: (-results[k]['2x2 correct'], -results[k]['all correct']))
 
 
 def show(results, title):
+    """Print a table of scores, one row per model, best first.
+
+    Args:
+        results: {row label: scores as returned by score()}.
+        title: line printed above the table.
+    """
     cols = [c for c in next(iter(results.values())) if c not in ('2x2 total', 'all')]
     w = max(map(len, results)) + 2
     say(f'\n{title}\n' + ' ' * w + ''.join(f'{c:>16s}' for c in cols))
@@ -177,6 +298,13 @@ def show(results, title):
 
 
 def failures(name, sets, where):
+    """Print the questions a model got wrong, with its full working, from the .jsonl files saved by predict.
+
+    Args:
+        name: label of the model, as given to score().
+        sets: the sets to list.
+        where: folder of the predictions.
+    """
     for s in sets:
         g = {r['id']: r for r in csv.DictReader(open(f'{s}.csv', newline=''))}
         bad = [r for r in map(json.loads, open(Path(where) / f'{name}.{s}.jsonl')) if r['prediction'] != int(g[r['id']]['answer'])]
@@ -185,6 +313,15 @@ def failures(name, sets, where):
 
 
 def main():
+    """Run the whole protocol (see the module docstring).
+
+    1. Checks: input files, the held-out split (made if missing), the reward self-tests, the token limits.
+    2. Each trial is trained on train_split.csv and scored on validation + held-out; the table is printed after
+       every trial and saved to RUNS/trials/summary.json.
+    3. Unless --no-final, the best trial (or --best) is retrained on all of train.csv and predicts test.csv;
+       unless --no-grpo, GRPO is then run on mined questions on top of it and predicts test.csv too.
+       Outputs: RUNS/trials_final/<trial>/.
+    """
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--trials', default=DEFAULT, help=f'comma-separated trial names (default: {DEFAULT}); all: ' + ','.join(TRIALS))
     ap.add_argument('--best', default=None, help='trial to retrain on all of train.csv (default: the best on validation + held-out)')

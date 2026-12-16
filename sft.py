@@ -1,12 +1,18 @@
-"""Rejection-sampling SFT (self-distillation) warm start.
+"""Supervised fine-tuning (SFT) warm start of the LoRA adapter, and rejection sampling of training completions.
 
 1. sample: the adapted model samples several completions per TRAINING question; only completions whose
    parsed final answer equals the provided training label are kept (the same check as the GRPO reward;
-   no arithmetic is computed by code). Output: JSONL of (expression, completion).
-2. train:  supervised fine-tuning of an existing LoRA adapter on those kept completions
-   (loss on completion tokens only). The result is a normal adapter usable by baseline.py predict/train.
+   no arithmetic is computed by code). Output: JSONL of (id, expression, completion). This is self-distillation,
+   used in stages 1 and 2.
+2. train:  supervised fine-tuning of a fresh or existing LoRA adapter on a JSONL of completions
+   (loss on completion tokens only). The JSONL comes from `sample` or from make_traces.py (step-by-step
+   solutions, stages 2 and 3). The result is a normal adapter usable by baseline.py predict/train.
 
 Uses only train.csv questions and labels, as required for an SFT warm start.
+
+Usage:
+  python sft.py sample --adapter runs/x/adapter --prompt steps --output runs/x/samples.jsonl
+  python sft.py train --samples runs/traces/train.jsonl --prompt tens --epochs 5 --repeat 3 --lr 1e-4 --output runs/sft
 """
 import argparse, csv, json, random, re, time
 from pathlib import Path
@@ -14,8 +20,19 @@ from reward import messages, parse_answer
 
 
 def has_split(expression, text):
-    """Format check (string matching on the question's digits, no arithmetic): for 'a * b ± c', the completion must
-    contain lines 'a * <tens of b> =' and 'a * <units of b> =' (either factor may be split, either operand order)."""
+    """Whether a completion uses the tens/units split for the product of an 'a * b ± c' question.
+
+    Format check only (string matching on the question's digits, no arithmetic): the completion must contain
+    lines 'a * <tens of b> =' and 'a * <units of b> =' (either factor may be split, either operand order; no
+    units line is needed when the units digit is 0).
+
+    Args:
+        expression: the question.
+        text: the completion.
+
+    Returns:
+        True if the split is present, or if the question is not of the form 'a * b ± c'.
+    """
     m = re.fullmatch(r'(\d+) \* (\d+) [-+] \d+', expression)
     if not m: return True
     found = {tuple(sorted(p)) for p in re.findall(r'(\d+) \* (\d+) =', text)}
@@ -26,6 +43,19 @@ def has_split(expression, text):
 
 
 def sample(a):
+    """Sample completions for training questions and keep the ones with the correct final answer.
+
+    Questions matching --focus-regex (default: 2-digit x 2-digit) all get --focus-samples completions; a random
+    --other-questions of the rest get --other-samples each. For each question the correct completions are
+    de-duplicated (blank lines removed) and at most --keep-per-question (focus) or --keep-other are kept.
+    With --require-split, completions of 'a * b ± c' questions must also use the tens/units split (has_split).
+
+    Args:
+        a: the parsed 'sample' arguments (see the parser at the bottom of this file).
+
+    Writes:
+        a.output    JSONL, one kept completion per line: id, expression, completion.
+    """
     import torch
     from peft import PeftModel
     from baseline import load_base
@@ -64,9 +94,24 @@ def sample(a):
 
 
 def completion_ids(tok, completion, mask_lines=()):
-    """Token ids and loss labels for a completion (+ end-of-turn). Lines listed in mask_lines (0-based) get label -100:
-    the model reads them as context but is not trained to write them. Used for the deliberately wrong line of a
-    check-and-correct trace (make_traces.py --format tens_chk), so the model learns to correct an error, not to make it."""
+    """Token ids and loss labels for a completion followed by the end-of-turn token.
+
+    Lines listed in mask_lines get label -100: the model reads them as context but is not trained to write them.
+    Used for the deliberately wrong line of a check-and-correct trace (make_traces.py --format tens_chk), so the
+    model learns to correct an error, not to make it. A token is masked when it starts inside a masked line; the
+    newline that ends the line is not masked.
+
+    Args:
+        tok: the tokenizer (a fast tokenizer, for the character offsets).
+        completion: the completion text.
+        mask_lines: 0-based indices of the lines of the completion to leave out of the loss.
+
+    Returns:
+        (ids, labels): two lists of the same length; labels equals ids except for -100 at the masked tokens.
+
+    Raises:
+        AssertionError: if mask_lines is given but no token was masked.
+    """
     text = completion + '<|im_end|>'
     if not mask_lines:
         ids = tok(text, add_special_tokens=False)['input_ids']; return ids, list(ids)
@@ -82,6 +127,32 @@ def completion_ids(tok, completion, mask_lines=()):
 
 
 def train(a):
+    """Fine-tune a LoRA adapter on (question, completion) examples with the usual next-token loss.
+
+    The loss covers the completion tokens only: the prompt, and any line listed in an example's 'mask_lines', are
+    context. The adapter is a fresh LoRA (--rank, --targets, alpha = 2 * rank) or the one given by --adapter.
+
+    Preparation of the examples:
+      - unless --no-clean, examples whose working lines contain anything but digits, operators, parentheses and
+        '=' or '>', or whose last line is not a FINAL line, are dropped (format check only);
+      - with --repeat N, examples matching --repeat-regex appear N times per epoch (reweights one question form).
+
+    Optimisation: AdamW without weight decay; learning rate with linear warm-up over the first 10% of the steps,
+    then linear decay to zero; gradients accumulated over --batch examples (one forward pass each, no padding)
+    and clipped to norm 1. An update whose loss is NaN or whose gradient norm before clipping is at least
+    --skip-grad-above is skipped and not counted as a step.
+
+    Args:
+        a: the parsed 'train' arguments (see the parser at the bottom of this file).
+
+    Writes to a.output:
+        adapter/        the LoRA weights, the tokenizer and run_config.json (the arguments of this run)
+        history.json    step, epoch, loss, gradient norm and learning rate of every update
+        stats.json      trainable parameters, seconds, device, precision, memory, examples and skipped updates
+
+    Raises:
+        AssertionError: if the adapter has more than baseline.CAP trainable parameters.
+    """
     import torch
     from peft import PeftModel, LoraConfig, get_peft_model
     from transformers import set_seed
@@ -104,7 +175,7 @@ def train(a):
     if a.repeat > 1:  # reweighting: repeat the training examples of one question form (default: 2-digit x 2-digit)
         hit = [e for e in examples if re.fullmatch(a.repeat_regex, e['expression'])]
         examples += hit * (a.repeat - 1); print(f'Repeated {len(hit)} examples matching {a.repeat_regex!r} x{a.repeat}')
-    seqs = []; masked = 0
+    seqs = []; masked = 0   # seqs: (input ids, labels) per example, labels -100 on the prompt and on masked lines
     for e in examples:
         prompt = tok.apply_chat_template(messages(e['expression'], a.prompt), tokenize=False, add_generation_prompt=True)
         p_ids = tok(prompt, add_special_tokens=False)['input_ids']
@@ -144,6 +215,7 @@ def train(a):
 
 
 if __name__ == '__main__':
+    # s = arguments of 'sample', t = arguments of 'train'.
     p = argparse.ArgumentParser(); sub = p.add_subparsers(dest='mode', required=True)
     s = sub.add_parser('sample')
     s.add_argument('--adapter', type=Path, default=None, help='omit to sample from the untrained base model'); s.add_argument('--data', type=Path, default=Path('train.csv'))
