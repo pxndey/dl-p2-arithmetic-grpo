@@ -2,34 +2,87 @@
 
 We adapt `Qwen/Qwen2.5-0.5B-Instruct` to integer arithmetic with a LoRA adapter (r=8 on `q_proj` and `v_proj`, 540,672 trainable parameters; the limit is 1,000,000). The model is scored by exact match on Kaggle, from one greedy completion of at most 128 new tokens that ends in `FINAL: <int>`.
 
-**Final model:** `artifacts/stage3_self_check/chk2_e5x2-sft-grpo/`: SFT on self-checking step-by-step solutions of the training questions, then GRPO. It scores **1.0 on the Kaggle public leaderboard** (about 30% of the 600 test questions) and 299/300 on validation; the SFT-only model before GRPO scores 300/300 on validation.
+**Final model:** `artifacts/stage3_self_check/chk2_e5x2-sft-grpo/`: SFT on self-checking step-by-step solutions of the training questions, then GRPO. It scores **1.00000 on the Kaggle public leaderboard** (180 of the 600 test questions) and 0.99523 on the private leaderboard (the other 420), and 299/300 on validation; the SFT-only model before GRPO scores 300/300 on validation.
 
 ## How we got here
 
-| Stage | Main idea | Validation | Kaggle public |
-|---|---|---:|---:|
-| 1 | Starter prompt, SFT warm start, GRPO, hyperparameter sweeps | 95.3% | 0.928 |
-| 2 | One operation per line; SFT on code-generated step-by-step solutions (`tens` format) | 99.0% | 0.988 |
-| 3 | Solutions that check the subtraction and redo it when the check fails (`tens_chk`, then `tens_chk2`), then GRPO | 98.7%, then 99.7% | 0.994, then **1.0** |
+We worked in eight rounds (Rounds 0–7, the same numbering as the report). Each round tested one idea against the best model so far, and its result decided the next round. Validation is exact match on the 300 validation questions.
 
-Almost every error after stage 1 is in one question form, `a * b - c` with two 2-digit factors. Stage 3 selected models on that form, using the 50 validation questions plus 100 held out from training (150 in total):
+| Round | Idea | Validation | Kaggle public | Results folder |
+|---|---|---:|---:|---|
+| 0 | Base model and the starter GRPO (150 steps) | 46.7% base, 46.3% after GRPO | – | `stage1_grpo_sweeps` |
+| 1 | SFT on one-step traces, then GRPO | 93.0% | 0.92777 | `stage1_grpo_sweeps` |
+| 2 | Ray Tune sweep of SFT (10 trials) and GRPO (9 trials) | 95.3% | 0.91666 | `stage1_grpo_sweeps` |
+| 3 | `steps` prompt (one operation per line, no prose), then GRPO on it | 69.7% untrained, 93.3% after GRPO | 0.899 | `stage2_trace_sft` |
+| 4 | Diagnostic of the hardest form; rejection-sampling SFT and focused GRPO | 94.0% | 0.90 | `stage2_trace_sft` |
+| 5 | SFT on step-by-step solutions that split 2-digit products (`tens` format) | 99.0% | 0.98888 | `stage2_trace_sft` |
+| 6 | GRPO with a per-step reward on top of the Round 5 model | 98.3–99.3% | not submitted | `stage2_trace_sft` |
+| 7 | Self-checking solutions (`tens_chk`, then `tens_chk2`), then GRPO | 98.7% (`tens_chk`), 100% (`tens_chk2`), 99.7% (`tens_chk2` + GRPO) | 0.99444 (`tens_chk`), **1.00000** (`tens_chk2` + GRPO) | `stage3_self_check` |
 
-| Round | Trial | Change | Hard form right (of 150) |
+The details of each round are in the report and in the results folder of each stage.
+
+## Setup
+
+**Requirements**
+
+- Python 3.9 or newer. The pinned packages in `requirements.txt` all require at least 3.9.
+- A CUDA GPU for the full pipeline (`run_trials.py`); it was run on an A100 with 16 GB of RAM requested. The individual scripts (`baseline.py`, `sft.py`, `mine.py`) also run on Apple Silicon (MPS) or CPU, in FP32 and more slowly.
+- Internet access on the first run, to download `Qwen/Qwen2.5-0.5B-Instruct` from Hugging Face (about 1 GB). Set `HF_HOME` to choose where it is cached.
+
+**Install**
+
+```bash
+git clone <this repository>
+cd dl-p2-arithmetic-grpo
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python reward.py          # self-tests of the parser and rewards; needs no GPU and no data
+```
+
+`requirements.txt` pins `torch==2.7.1`, `transformers==4.52.4`, `trl==0.18.1`, `peft==0.15.2`, `accelerate==1.7.0` and `datasets==3.6.0`. Keep these versions: all results were produced with them, and the TRL trainer interface changes between releases. On a Linux GPU machine, install the `torch` build that matches your CUDA version if the default one does not.
+
+## Data
+
+The course data is not redistributed in this repo (it is in `.gitignore`). Copy the three files provided by the course into the repo root:
+
+| File | Rows | Columns | Use |
+|---|---:|---|---|
+| `train.csv` | 1800 | `id`, `expression`, `difficulty`, `answer` | The only data used for training |
+| `validation.csv` | 300 | `id`, `expression`, `difficulty`, `answer` | Scoring and model selection; 50 questions per form |
+| `test.csv` | 600 | `id`, `expression`, no answer | Kaggle submission; 180 rows are the public leaderboard and 420 the private one |
+
+Each row is one integer arithmetic question, for example `train_0023, 15 * 66 - 81, hard, 909`. `difficulty` is `easy`, `medium` or `hard`, in equal numbers. We group the questions more finely, into six forms (`eval_forms.py`):
+
+| Difficulty | Form | Example | Validation rows |
 |---|---|---|---:|
-| – | `tens_e5x3` | Stage 2 format, 5 epochs, hard form repeated 3 times | 139 |
-| 1 | `tens_qvd4` | LoRA also on the MLP `down_proj` | 140 |
-| 1 | `hold_grpo` | SFT without half of the hard questions, GRPO on that half | 141 |
-| 1 | `rev_e5x3` | Results written right to left first | 6 |
-| 1 | `chk_e5x2` | Check the subtraction by adding back; redo it if the check fails | 142 |
-| 2 | `chk2a_e5x2` | `chk2` plus a check of the addition in `a + b * c` | 143 |
-| 2 | **`chk2_e5x2`** | **The redo subtracts in two steps (tens, then units)** | **144** |
-| 3 | `chk3_e5x2`, `chk3m_e5x2` | More varied corrected examples; easier multiplication step | 138, 141 |
+| easy | `a + b` | `47 + 38` | 50 |
+| easy | `a - b` | `83 - 56` | 50 |
+| medium | `a * b` | `17 * 6` | 50 |
+| medium | `a + b * c` | `36 + 7 * 8` | 50 |
+| hard | `(a - b) * c` | `(43 - 17) * 6` | 50 |
+| hard | `a * b - c` | `23 * 14 - 37` | 50 |
 
-Finer step formats (`tens_sub`, `fine`, `low2`), a larger LoRA, other seeds and dropout did not beat `tens_e5x3`. One question is 0.67 points on this scale, so differences of 1–2 questions are noise. The full history of each stage is in its results folder.
+The last form, with two 2-digit factors, is where almost all errors are.
+
+Two more files are generated from `train.csv` by `make_split.py` (`run_trials.py` calls it when they are missing):
+
+| File | Rows | Use |
+|---|---:|---|
+| `train_split.csv` | 1600 | Training set when comparing trials |
+| `heldout.csv` | 200 | Training questions never trained on during the comparison: 100 of the hard `a * b ± c` form and 20 of each other form |
+
+The split is seeded, so it is the same on every machine. The model chosen on validation + held-out is then retrained on all of `train.csv`.
+
+A submission is a CSV with columns `id`, `answer`. An answer of `-999999` means the completion had no valid `FINAL:` line.
 
 ## Repository layout
 
 ```
+README.md
+requirements.txt   pinned package versions
+.gitignore         excludes the course data, generated splits and runs/
+
 reward.py          prompts, answer parser and GRPO rewards (run it for the self-tests)
 baseline.py        GRPO training (TRL GRPOTrainer) and prediction
 sft.py             LoRA SFT on completions; loss on completion tokens only
@@ -41,12 +94,21 @@ run_trials.py      runs the trials, retrains the best on all of train.csv, runs 
 run_hpc_trials.sbatch   Slurm job for run_trials.py
 
 results/
-  stage1_grpo_sweeps/   logs, sweep results, submissions and the original README of stage 1
-  stage2_trace_sft/         logs, submission (0.988) and the original README of stage 2
-  stage3_self_check/        scores, predictions with working, loss/reward histories, submissions
-artifacts/
-  stage1_grpo_sweeps/  stage2_trace_sft/  stage3_self_check/     LoRA adapters of each stage
+  stage1_grpo_sweeps/   Rounds 0-2: logs, sweep results, submissions and the original README of stage 1
+  stage2_trace_sft/         Rounds 3-6: logs, submission (0.98888) and the original README of stage 2
+  stage3_self_check/        Round 7: scores, predictions with working, loss/reward histories, submissions
+artifacts/              LoRA adapters of each stage (weights, tokenizer, run_config.json)
+  stage1_grpo_sweeps/       sft-adapter, sft-grpo-adapter, sweep-sft-adapter, sweep-grpo-adapter
+  stage2_trace_sft/         trace-sft-adapter
+  stage3_self_check/        chk_e5x2-sft, chk2_e5x2-sft, chk2_e5x2-sft-grpo (the final model)
+
+Not committed (created locally):
+train.csv, validation.csv, test.csv     the course data, see Data
+train_split.csv, heldout.csv            written by make_split.py
+runs/                                   outputs of every script
 ```
+
+How the scripts depend on each other: `reward.py` is imported by all of them. `make_traces.py` writes the solutions that `sft.py train` learns from. `mine.py` selects the questions that `baseline.py train` (GRPO) then trains on. `run_trials.py` calls all of them as subprocesses. Each module's docstring describes its inputs, outputs and usage.
 
 Only the current code is kept at the root. The scripts of stages 1 and 2 (starter kit, sweeps, Mac experiment drivers, HPC notebooks) are in the git history, at commit `e21e71b`.
 
@@ -54,7 +116,7 @@ Inside `results/stage3_self_check/`:
 
 | Folder | Contents |
 |---|---|
-| `trials/` | Score tables of rounds 1–3 (`summary_round*.json`) |
+| `trials/` | Score tables of the three trial batches of Round 7 (`summary_round1.json` to `summary_round3.json`; "round" in these file names means batch) |
 | `eval/` | Predictions (`.csv`) and full completions (`.jsonl`) of every model on validation and held-out |
 | `sft/`, `grpo/` | Loss and reward histories and settings of each training run |
 | `trials_final/` | The models retrained on all of `train.csv`: validation predictions and Kaggle submissions (`chk_e5x2`: 0.994; `chk2_e5x2`: `submission_grpo.csv` scored 1.0) |
@@ -62,11 +124,9 @@ Inside `results/stage3_self_check/`:
 
 ## Reproducing the final model
 
-The course data is not in the repo. Copy `train.csv`, `validation.csv` and `test.csv` into the repo root.
+After the setup above, with the three data files in the repo root:
 
 ```bash
-pip install -r requirements.txt
-python reward.py                                            # parser and reward self-tests
 python run_trials.py --trials chk2_e5x2 --best chk2_e5x2    # SFT on the split, scoring, final SFT, GRPO
 ```
 
